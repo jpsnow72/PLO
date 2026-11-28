@@ -307,10 +307,31 @@ function locksFieldError(locks) {
   return null;
 }
 
+let atomicWriteCounter = 0;
+
+/**
+ * Write a file so readers only ever see the complete old or complete new
+ * contents: stage at a unique sibling temp file, then rename over the
+ * target (issue #59 — an ENOSPC-interrupted in-place write of job.json
+ * left a 0-byte record the rescue daemon then choked on). On failure the
+ * temp file is removed before the error propagates.
+ */
+async function writeFileAtomic(filePath, contents) {
+  atomicWriteCounter += 1;
+  const tmp = `${filePath}.tmp-${process.pid}-${atomicWriteCounter}`;
+  try {
+    await fs.writeFile(tmp, contents);
+    await fs.rename(tmp, filePath);
+  } catch (err) {
+    await fs.rm(tmp, { force: true }).catch(() => {});
+    throw err;
+  }
+}
+
 async function writeJobFile(job) {
   const dir = path.join(JOBS_DIR, job.id);
   await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, 'job.json'), JSON.stringify(job, null, 2));
+  await writeFileAtomic(path.join(dir, 'job.json'), JSON.stringify(job, null, 2));
 }
 
 /** Mid-solve progress lines emitted by the engine on stderr (issue #48). */

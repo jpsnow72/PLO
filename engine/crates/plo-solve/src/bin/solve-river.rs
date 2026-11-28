@@ -5,10 +5,12 @@
 use std::env;
 use std::fs;
 use std::io::{self, Read};
+use std::path::Path;
 use std::process;
 
 use plo_solve::{
-    format_solve_result_json, parse_spot_json, solve_river, validate_locks_river, RiverGame,
+    format_solve_result_json, parse_spot_json, solve_river, validate_locks_river,
+    write_result_file, RiverGame,
 };
 
 fn main() {
@@ -78,7 +80,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let out_json = format_solve_result_json(&game, &result);
 
     match output_path {
-        Some(path) => fs::write(path, out_json)?,
+        // Issue #59: guarded write — wait for disk space, land atomically.
+        Some(path) => write_result_file(Path::new(&path), out_json.as_bytes())?,
         None => print!("{out_json}"),
     }
 

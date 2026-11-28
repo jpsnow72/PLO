@@ -19,6 +19,7 @@ pub mod locks;
 pub mod parallel;
 pub mod progress;
 pub mod turn;
+pub mod writeguard;
 
 pub use action_ev::{
     compute_action_evs_flop, compute_action_evs_river, compute_action_evs_turn, FlopActionEvs,
@@ -53,6 +54,7 @@ pub use json::{
     parse_spot_json, parse_turn_spot_json, run_multiway_equity_request, JsonValue,
     MultiwayEquityRequest, MultiwayModeRequest,
 };
+pub use writeguard::{write_file_atomic, write_result_file, RESERVE_BYTES as WRITE_RESERVE_BYTES};
 pub use turn::{
     solve_turn, solve_turn_with_threads, ChanceNode, Street, TurnDecisionNode, TurnGame, TurnNode,
     TurnSolveResult, TurnSpot, RIVER_DEAL_PROB,
