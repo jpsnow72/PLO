@@ -96,6 +96,7 @@ import {
   formatWeight,
 } from './ranges-expand.mjs';
 import { splitFlopResult } from './flop-split.mjs';
+import { createLibraryStorage } from './storage.mjs';
 import { attemptSplitUpload, attemptUpload, loadRunnerConfig } from './uploader.mjs';
 import { createStudyApi } from './study.mjs';
 
@@ -133,6 +134,42 @@ const QUEUE_TICK_MS = 1000;
 
 const JOBS_DIR = path.join(DATA_DIR, 'jobs');
 const LIBRARY_DIR = path.join(DATA_DIR, 'library');
+
+// Library payload storage (issue #58): meta sidecars always stay on
+// local disk; payload files (solve docs, split parts) off-load to
+// Cloudflare R2 when the R2_* env is configured, with disk as the
+// read-through hot path. Unconfigured, every facade call is a disk
+// no-op and the server behaves exactly as before.
+const libraryStorage = createLibraryStorage({ libraryDir: LIBRARY_DIR });
+
+/**
+ * Off-load one library payload file to R2 (issue #58). A failed
+ * upload keeps the local copy — the facade reports it as a warning
+ * rather than throwing, and the warning is logged here; a solve is
+ * never lost because R2 hiccuped.
+ */
+async function storePayloadToR2(filename) {
+  const outcome = await libraryStorage.storeLibraryFile(
+    path.join(LIBRARY_DIR, filename),
+    filename,
+  );
+  if (outcome.warning) {
+    console.warn(`[storage] keeping ${filename} on local disk: ${outcome.warning}`);
+  }
+  return outcome;
+}
+
+/** Collect a readable stream into a string, refusing oversize input. */
+async function readStreamText(stream, maxBytes = 8 * 1024 * 1024) {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of stream) {
+    total += chunk.length;
+    if (total > maxBytes) throw new Error('stream exceeds the read limit');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 // --- Admin auth -----------------------------------------------------------
 // Enabled iff ADMIN_PASSWORD_HASH holds a parseable scrypt hash. A value
@@ -440,6 +477,14 @@ async function runJob(job, spot) {
       job.iterations = info.iterations;
       job.status = 'done';
       job.finished_at = nowIso();
+      // The header's size, recorded in the sidecar so the library
+      // list can still report it once the header itself lives in R2
+      // (issue #58; listLibrary prefers the on-disk stat when the
+      // file is present).
+      const headerSize = await fs
+        .stat(path.join(LIBRARY_DIR, `${job.id}.json`))
+        .then((s) => s.size)
+        .catch(() => null);
       await fs.writeFile(
         path.join(LIBRARY_DIR, `${job.id}.meta.json`),
         JSON.stringify(
@@ -461,12 +506,20 @@ async function runJob(job, spot) {
             finished_at: job.finished_at,
             split: true,
             split_parts_present: info.parts.length,
+            size_bytes: headerSize,
           },
           null,
           2,
         ),
       );
       await fs.rm(resultPath, { force: true });
+      // Off-load the payloads (header + every turn part) to R2 when
+      // configured (issue #58). The meta sidecar stays on disk; any
+      // file whose upload fails stays on disk too.
+      await storePayloadToR2(`${job.id}.json`);
+      for (const card of info.parts) {
+        await storePayloadToR2(partFileName(job.id, card, 'brotli'));
+      }
     } else {
     const raw = await fs.readFile(resultPath, 'utf8');
     const result = JSON.parse(raw);
@@ -499,11 +552,18 @@ async function runJob(job, spot) {
           nash_distance_pct: job.nash_distance_pct,
           iterations: job.iterations,
           finished_at: job.finished_at,
+          // Payload size for the library list once the document
+          // itself lives in R2 (issue #58).
+          size_bytes: Buffer.byteLength(raw, 'utf8'),
         },
         null,
         2,
       ),
     );
+    // Off-load the document to R2 when configured (issue #58); the
+    // meta sidecar stays on disk, and so does the document when the
+    // upload fails.
+    await storePayloadToR2(`${job.id}.json`);
     }
   } catch (err) {
     job.status = 'error';
@@ -520,7 +580,8 @@ function publicJob(job) {
 
 async function listLibrary() {
   await fs.mkdir(LIBRARY_DIR, { recursive: true });
-  const files = (await fs.readdir(LIBRARY_DIR)).filter(
+  const dirFiles = await fs.readdir(LIBRARY_DIR);
+  const files = dirFiles.filter(
     (f) =>
       f.endsWith('.json') &&
       !f.endsWith('.meta.json') &&
@@ -530,12 +591,27 @@ async function listLibrary() {
       // uncompressed fixture form.)
       !/\.turn-[A-Za-z0-9]{2,3}\.json$/.test(f),
   );
+  // Entries whose payload moved to R2 (issue #58) have no document
+  // file left on disk — only the meta sidecar, which always stays
+  // local. They must still list (from the sidecar alone), so the id
+  // set is the union of document files and sidecars.
+  const listedIds = new Set(files.map((f) => f.replace(/\.json$/, '')));
+  for (const f of dirFiles) {
+    if (!f.endsWith('.meta.json')) continue;
+    const id = f.replace(/\.meta\.json$/, '');
+    if (!listedIds.has(id)) {
+      listedIds.add(id);
+      files.push(`${id}.json`);
+    }
+  }
   const items = [];
   for (const file of files) {
     const id = file.replace(/\.json$/, '');
     const full = path.join(LIBRARY_DIR, file);
     try {
-      const stat = await fs.stat(full);
+      // The document may live only in R2 (issue #58): stat is then
+      // null and the sidecar's recorded size stands in for it below.
+      const stat = await fs.stat(full).catch(() => null);
       // Meta-first (issue #55): a readable meta sidecar carries every
       // field the list needs, so the solve document itself is never
       // read or parsed on this path — parsing multi-hundred-MB solve
@@ -564,7 +640,14 @@ async function listLibrary() {
           nash_distance_pct: meta.nash_distance_pct ?? null,
           iterations: meta.iterations ?? null,
           finished_at: meta.finished_at ?? null,
-          size_bytes: stat.size,
+          // On-disk size when the document is local; once it lives
+          // only in R2, the size the settle/ingest paths recorded in
+          // the sidecar (0 for sidecars written before it was).
+          size_bytes: stat
+            ? stat.size
+            : typeof meta.size_bytes === 'number'
+              ? meta.size_bytes
+              : 0,
           // Geometry + lock state from the sidecar (written from the
           // solve document at publish/ingest time). Metas written
           // before those fields were recorded carry neither, so legacy
@@ -582,6 +665,10 @@ async function listLibrary() {
         });
         continue;
       }
+      // No usable sidecar AND no local document (the payload lives
+      // only in R2 with a sidecar too old/unreadable to list from):
+      // not listable — skip, as unreadable entries were always skipped.
+      if (!stat) continue;
       // Fallback: no usable sidecar — the historical behaviour, reading
       // the solve document itself (with an empty meta, exactly as the
       // pre-#55 code did when the sidecar was missing or unreadable).
@@ -656,6 +743,34 @@ async function listStoredParts(id) {
   for (const f of files) {
     const m = re.exec(f);
     if (m && !cards.includes(m[1])) cards.push(m[1]);
+  }
+  if (libraryStorage.configured) {
+    // Parts may live only in R2 (issue #58): the candidate cards are
+    // the header doc's declared turn cards (the header itself is read
+    // through the storage facade — it may be off-box too), and a card
+    // counts as held only when the part actually exists in R2, so a
+    // card whose upload never landed is not miscounted as stored.
+    try {
+      const opened = await libraryStorage.openLibraryFile(`${id}.json`);
+      if (opened) {
+        const header = JSON.parse(await readStreamText(opened.stream));
+        const declared = Array.isArray(header?.split?.turn_cards)
+          ? header.split.turn_cards
+          : [];
+        for (const card of declared) {
+          if (typeof card !== 'string' || !PART_CARD_RE.test(card)) continue;
+          if (cards.includes(card)) continue;
+          if (
+            (await libraryStorage.libraryFileExists(partFileName(id, card, 'brotli'))) ||
+            (await libraryStorage.libraryFileExists(partFileName(id, card, 'identity')))
+          ) {
+            cards.push(card);
+          }
+        }
+      }
+    } catch {
+      // Held accounting falls back to the disk scan alone.
+    }
   }
   return cards.sort();
 }
@@ -1570,13 +1685,10 @@ async function queueTick() {
       item.progress = job.progress ?? null;
       item.target_exploitability_pct = job.target_exploitability_pct ?? null;
       if (job.status === 'done') {
-        let libraryExists = false;
-        try {
-          await fs.access(path.join(LIBRARY_DIR, `${job.id}.json`));
-          libraryExists = true;
-        } catch {
-          libraryExists = false;
-        }
+        // Existence is checked through the storage facade (issue
+        // #58): an entry whose document already moved to R2 is
+        // present, exactly as an on-disk one is.
+        const libraryExists = await libraryStorage.libraryFileExists(`${job.id}.json`);
         if (!libraryExists) {
           item.state = 'failed';
           item.error = 'Job reported done but its library entry is missing; refusing to mark done.';
@@ -2093,9 +2205,9 @@ const server = http.createServer(async (req, res) => {
         sendJson(req, res, 400, { error: 'Bad solve id or turn card.' });
         return;
       }
-      try {
-        await fs.access(path.join(LIBRARY_DIR, `${id}.json`));
-      } catch {
+      // The header doc may already live in R2 (issue #58) — presence
+      // is a storage question, not a disk question.
+      if (!(await libraryStorage.libraryFileExists(`${id}.json`))) {
         sendJson(req, res, 404, { error: 'Unknown library id' });
         return;
       }
@@ -2127,6 +2239,9 @@ const server = http.createServer(async (req, res) => {
         sendJson(req, res, 413, { error: 'Part upload failed or exceeded the size limit.' });
         return;
       }
+      // Off-load the part to R2 when configured (issue #58); on any
+      // failure the local copy stays and the part still counts held.
+      await storePayloadToR2(finalName);
       const held = await listStoredParts(id);
       try {
         const metaPath = path.join(LIBRARY_DIR, `${id}.meta.json`);
@@ -2161,13 +2276,22 @@ const server = http.createServer(async (req, res) => {
         sendJson(req, res, 404, { error: 'Unknown solve id or turn card' });
         return;
       }
-      const brPath = path.join(LIBRARY_DIR, partFileName(id, card, 'brotli'));
-      const rawPath = path.join(LIBRARY_DIR, partFileName(id, card, 'identity'));
-      const hasBr = await fs.access(brPath).then(() => true).catch(() => false);
-      const hasRaw = hasBr
-        ? false
-        : await fs.access(rawPath).then(() => true).catch(() => false);
-      if (!hasBr && !hasRaw) {
+      // Resolve through the storage facade (issue #58): the part may
+      // be on local disk or only in R2; the brotli form wins when
+      // both exist, exactly as the disk-only probes ordered them.
+      const brName = partFileName(id, card, 'brotli');
+      const rawName = partFileName(id, card, 'identity');
+      let opened = null;
+      let isBrotli = false;
+      if (await libraryStorage.libraryFileExists(brName)) {
+        opened = await libraryStorage.openLibraryFile(brName).catch(() => null);
+        isBrotli = opened !== null;
+      }
+      if (!opened && (await libraryStorage.libraryFileExists(rawName))) {
+        opened = await libraryStorage.openLibraryFile(rawName).catch(() => null);
+        isBrotli = false;
+      }
+      if (!opened) {
         sendJson(req, res, 404, { error: `No turn part ${card} for solve ${id}` });
         return;
       }
@@ -2176,10 +2300,10 @@ const server = http.createServer(async (req, res) => {
         ...corsHeaders(req),
       });
       try {
-        if (hasBr) {
-          await pipeline(createReadStream(brPath), zlib.createBrotliDecompress(), res);
+        if (isBrotli) {
+          await pipeline(opened.stream, zlib.createBrotliDecompress(), res);
         } else {
-          await pipeline(createReadStream(rawPath), res);
+          await pipeline(opened.stream, res);
         }
       } catch {
         res.destroy();
@@ -2225,16 +2349,23 @@ const server = http.createServer(async (req, res) => {
         sendJson(req, res, 400, { error: 'Bad library id' });
         return;
       }
-      const file = path.join(LIBRARY_DIR, `${parts[2]}.json`);
-      try {
-        const raw = await fs.readFile(file, 'utf8');
-        res.writeHead(200, {
-          'Content-Type': 'application/json',
-          ...corsHeaders(req),
-        });
-        res.end(raw);
-      } catch {
+      // Read-through the storage facade (issue #58): local disk when
+      // the document is present, R2 when it lives only there.
+      const opened = await libraryStorage
+        .openLibraryFile(`${parts[2]}.json`)
+        .catch(() => null);
+      if (!opened) {
         sendJson(req, res, 404, { error: 'Unknown library id' });
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        ...corsHeaders(req),
+      });
+      try {
+        await pipeline(opened.stream, res);
+      } catch {
+        res.destroy();
       }
       return;
     }
@@ -2306,6 +2437,7 @@ const server = http.createServer(async (req, res) => {
           typeof result.split === 'object' &&
           !Array.isArray(result.split);
         const storedParts = isSplitResult ? await listStoredParts(spot.id) : null;
+        const docText = JSON.stringify(result);
         const meta = {
           id: spot.id,
           name: typeof spot.name === 'string' && spot.name.length > 0 ? spot.name : `Solve · ${result.board}`,
@@ -2326,12 +2458,19 @@ const server = http.createServer(async (req, res) => {
           source: 'local-runner',
           spot,
           content_hash: contentHash,
+          // Payload size for the library list once the document
+          // itself lives in R2 (issue #58).
+          size_bytes: Buffer.byteLength(docText, 'utf8'),
           ...(isSplitResult
             ? { split: true, split_parts_present: storedParts.length }
             : {}),
         };
-        await fs.writeFile(path.join(LIBRARY_DIR, `${spot.id}.json`), JSON.stringify(result));
+        await fs.writeFile(path.join(LIBRARY_DIR, `${spot.id}.json`), docText);
         await fs.writeFile(metaPath, JSON.stringify(meta, null, 2));
+        // Off-load the document to R2 when configured (issue #58);
+        // the sidecar stays on disk, and so does the document when
+        // the upload fails.
+        await storePayloadToR2(`${spot.id}.json`);
         sendJson(req, res, priorMeta ? 200 : 201, {
           status: priorMeta ? 'updated' : 'created',
           id: spot.id,
@@ -2681,6 +2820,9 @@ const server = http.createServer(async (req, res) => {
         auth_enabled: AUTH_ENABLED,
         queue_enabled: QUEUE_ENABLED,
         catalog_path: CATALOG_PATH,
+        // Library payload off-load (issue #58): true when the R2_*
+        // env is configured and payloads are being stored off-box.
+        storage_r2: libraryStorage.configured,
       });
       return;
     }
