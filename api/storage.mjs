@@ -77,7 +77,20 @@ export function createLibraryStorage({
       try {
         const stat = await fs.stat(localFilePath);
         if (!stat.isFile()) return { stored: 'disk', warning: `${filename} is not a file` };
-        await client.put(keyFor(filename), createReadStream(localFilePath), stat.size);
+        const bodyStream = createReadStream(localFilePath);
+        // The facade owns this stream: if the transport throws before
+        // consuming it (or errors mid-flight), an unconsumed fs stream
+        // must never surface an unhandled 'error' (e.g. the file being
+        // cleaned up later) and crash the process. The put's own
+        // rejection is the failure report; the stream is destroyed on
+        // the way out.
+        bodyStream.on('error', () => {});
+        try {
+          await client.put(keyFor(filename), bodyStream, stat.size);
+        } catch (err) {
+          bodyStream.destroy();
+          throw err;
+        }
         const head = await client.head(keyFor(filename));
         if (!head.exists || head.size !== stat.size) {
           throw new Error(

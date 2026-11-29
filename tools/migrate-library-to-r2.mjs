@@ -40,6 +40,26 @@ function isPayloadFile(name) {
   return !name.endsWith('.meta.json') && !name.includes('.tmp-');
 }
 
+// Coordinator addendum (gate fix-forward): when a solve document
+// (<id>.json, not a turn part) leaves the disk, record its byte size in
+// the meta sidecar so listLibrary keeps reporting the same size_bytes
+// it reported from the on-disk stat. Parts need no record — the list
+// only ever sized the document file.
+async function recordDocSize(name, size) {
+  if (name.includes('.turn-') || !name.endsWith('.json')) return;
+  const id = name.slice(0, -'.json'.length);
+  const metaPath = path.join(LIBRARY_DIR, `${id}.meta.json`);
+  try {
+    const meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
+    if (meta.size_bytes !== size) {
+      meta.size_bytes = size;
+      await fs.writeFile(metaPath, JSON.stringify(meta, null, 2) + '\n');
+    }
+  } catch {
+    // No sidecar (or unreadable): nothing to record into.
+  }
+}
+
 async function main() {
   const cfg = r2ConfigFromEnv(process.env);
   const client = createR2Client(process.env);
@@ -72,7 +92,10 @@ async function main() {
       if (!stat.isFile()) continue;
       const head = await client.head(key);
       if (head.exists && head.size === stat.size) {
-        if (!dryRun) await fs.rm(localPath, { force: true });
+        if (!dryRun) {
+          await recordDocSize(name, stat.size);
+          await fs.rm(localPath, { force: true });
+        }
         already += 1;
         bytesFreed += stat.size;
         console.log(`already  ${name} (${stat.size} bytes)`);
@@ -90,6 +113,7 @@ async function main() {
           `verify failed: R2 size ${verify.size} != local size ${stat.size}`,
         );
       }
+      await recordDocSize(name, stat.size);
       await fs.rm(localPath, { force: true });
       moved += 1;
       bytesFreed += stat.size;
