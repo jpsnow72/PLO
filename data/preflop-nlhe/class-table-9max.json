@@ -1,0 +1,3403 @@
+{
+  "method": "constructed-equity-nlhe-v1",
+  "tool": "tools/build_nlhe_ranges_9max.py",
+  "tool_version": "1.0.0",
+  "config_version": "ranges-config-nlhe-9max-v1",
+  "config_hash": "fnv1a64:ff4b2bf9a5801b07",
+  "game": "nlhe",
+  "table_size": "9max",
+  "total_combos": 1326,
+  "class_count": 169,
+  "equity_method": "seeded Monte Carlo (numpy PCG64); hero combos sampled uniformly within each class. The vs-random and vs-reference passes reproduce class-table.json (same seed and pass shapes); vs-opener passes are against the 9max constructed RFI ranges.",
+  "mc": {
+    "_comment": "Seeded Monte Carlo equity passes (numpy Generator, PCG64), identical counts to the 6max config. The seed matches ranges-config-nlhe-v1 and the pass order (vs random, then vs reference) is preserved, so equity_vs_random and equity_vs_reference reproduce the 6max class table exactly; the builder asserts this. The vs-opener passes then run in UTG, MP, BTN, SB order.",
+    "samples_vs_opener": 10000,
+    "samples_vs_random": 25000,
+    "samples_vs_reference": 15000,
+    "samples_vs_three_bettor": 10000,
+    "seed": 20261201
+  },
+  "reference_range": "top 25% of classes by equity vs random (42 classes)",
+  "classes": [
+    {
+      "hand": "22",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.508,
+      "equity_vs_reference": 0.4457,
+      "equity_vs_opener": {
+        "utg": 0.3792,
+        "mp": 0.3993,
+        "btn": 0.4563,
+        "sb": 0.458
+      },
+      "score": 0.469211,
+      "features": {
+        "pair_component": 0.571429,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.142857
+      }
+    },
+    {
+      "hand": "32o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3215,
+      "equity_vs_reference": 0.287,
+      "equity_vs_opener": {
+        "utg": 0.256,
+        "mp": 0.2682,
+        "btn": 0.3011,
+        "sb": 0.3019
+      },
+      "score": 0.325261,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.2
+      }
+    },
+    {
+      "hand": "32s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.359,
+      "equity_vs_reference": 0.3287,
+      "equity_vs_opener": {
+        "utg": 0.2989,
+        "mp": 0.295,
+        "btn": 0.3353,
+        "sb": 0.3343
+      },
+      "score": 0.423803,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.2
+      }
+    },
+    {
+      "hand": "33",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.5373,
+      "equity_vs_reference": 0.4511,
+      "equity_vs_opener": {
+        "utg": 0.3795,
+        "mp": 0.4101,
+        "btn": 0.4803,
+        "sb": 0.4742
+      },
+      "score": 0.490815,
+      "features": {
+        "pair_component": 0.607143,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.214286
+      }
+    },
+    {
+      "hand": "42o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3329,
+      "equity_vs_reference": 0.2877,
+      "equity_vs_opener": {
+        "utg": 0.2653,
+        "mp": 0.2777,
+        "btn": 0.3046,
+        "sb": 0.3069
+      },
+      "score": 0.31402,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.257143
+      }
+    },
+    {
+      "hand": "42s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.3731,
+      "equity_vs_reference": 0.3365,
+      "equity_vs_opener": {
+        "utg": 0.2915,
+        "mp": 0.3062,
+        "btn": 0.3466,
+        "sb": 0.3491
+      },
+      "score": 0.415259,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.257143
+      }
+    },
+    {
+      "hand": "43o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3514,
+      "equity_vs_reference": 0.3121,
+      "equity_vs_opener": {
+        "utg": 0.2811,
+        "mp": 0.2947,
+        "btn": 0.3301,
+        "sb": 0.3283
+      },
+      "score": 0.347752,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.271429
+      }
+    },
+    {
+      "hand": "43s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.3915,
+      "equity_vs_reference": 0.35,
+      "equity_vs_opener": {
+        "utg": 0.3086,
+        "mp": 0.3246,
+        "btn": 0.3597,
+        "sb": 0.3608
+      },
+      "score": 0.446248,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.271429
+      }
+    },
+    {
+      "hand": "44",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.5726,
+      "equity_vs_reference": 0.455,
+      "equity_vs_opener": {
+        "utg": 0.3899,
+        "mp": 0.4214,
+        "btn": 0.5051,
+        "sb": 0.4944
+      },
+      "score": 0.514174,
+      "features": {
+        "pair_component": 0.642857,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.285714
+      }
+    },
+    {
+      "hand": "52o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3419,
+      "equity_vs_reference": 0.2969,
+      "equity_vs_opener": {
+        "utg": 0.2614,
+        "mp": 0.2759,
+        "btn": 0.3153,
+        "sb": 0.3132
+      },
+      "score": 0.304034,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.314286
+      }
+    },
+    {
+      "hand": "52s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.3787,
+      "equity_vs_reference": 0.3314,
+      "equity_vs_opener": {
+        "utg": 0.2959,
+        "mp": 0.3078,
+        "btn": 0.3541,
+        "sb": 0.346
+      },
+      "score": 0.400546,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.314286
+      }
+    },
+    {
+      "hand": "53o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3626,
+      "equity_vs_reference": 0.3107,
+      "equity_vs_opener": {
+        "utg": 0.2778,
+        "mp": 0.2947,
+        "btn": 0.342,
+        "sb": 0.3316
+      },
+      "score": 0.335865,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.328571
+      }
+    },
+    {
+      "hand": "53s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.3994,
+      "equity_vs_reference": 0.351,
+      "equity_vs_opener": {
+        "utg": 0.3166,
+        "mp": 0.327,
+        "btn": 0.3628,
+        "sb": 0.3667
+      },
+      "score": 0.433826,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.328571
+      }
+    },
+    {
+      "hand": "54o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3815,
+      "equity_vs_reference": 0.3198,
+      "equity_vs_opener": {
+        "utg": 0.2913,
+        "mp": 0.3054,
+        "btn": 0.3492,
+        "sb": 0.3348
+      },
+      "score": 0.365912,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.342857
+      }
+    },
+    {
+      "hand": "54s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4146,
+      "equity_vs_reference": 0.3565,
+      "equity_vs_opener": {
+        "utg": 0.3342,
+        "mp": 0.3458,
+        "btn": 0.3829,
+        "sb": 0.3766
+      },
+      "score": 0.461679,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.342857
+      }
+    },
+    {
+      "hand": "55",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.5994,
+      "equity_vs_reference": 0.4765,
+      "equity_vs_opener": {
+        "utg": 0.3992,
+        "mp": 0.4426,
+        "btn": 0.5312,
+        "sb": 0.5158
+      },
+      "score": 0.538921,
+      "features": {
+        "pair_component": 0.678571,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.357143
+      }
+    },
+    {
+      "hand": "62o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3452,
+      "equity_vs_reference": 0.2923,
+      "equity_vs_opener": {
+        "utg": 0.2622,
+        "mp": 0.2737,
+        "btn": 0.3044,
+        "sb": 0.308
+      },
+      "score": 0.288632,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.371429
+      }
+    },
+    {
+      "hand": "62s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.3749,
+      "equity_vs_reference": 0.3376,
+      "equity_vs_opener": {
+        "utg": 0.3031,
+        "mp": 0.3063,
+        "btn": 0.3426,
+        "sb": 0.3397
+      },
+      "score": 0.385324,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.371429
+      }
+    },
+    {
+      "hand": "63o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.36,
+      "equity_vs_reference": 0.3036,
+      "equity_vs_opener": {
+        "utg": 0.2764,
+        "mp": 0.2774,
+        "btn": 0.3286,
+        "sb": 0.3209
+      },
+      "score": 0.317749,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.385714
+      }
+    },
+    {
+      "hand": "63s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.3947,
+      "equity_vs_reference": 0.349,
+      "equity_vs_opener": {
+        "utg": 0.3064,
+        "mp": 0.3243,
+        "btn": 0.3573,
+        "sb": 0.3554
+      },
+      "score": 0.416251,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.385714
+      }
+    },
+    {
+      "hand": "64o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3819,
+      "equity_vs_reference": 0.3098,
+      "equity_vs_opener": {
+        "utg": 0.289,
+        "mp": 0.3054,
+        "btn": 0.3413,
+        "sb": 0.3386
+      },
+      "score": 0.348116,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.4
+      }
+    },
+    {
+      "hand": "64s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4143,
+      "equity_vs_reference": 0.3512,
+      "equity_vs_opener": {
+        "utg": 0.3239,
+        "mp": 0.3321,
+        "btn": 0.3751,
+        "sb": 0.3765
+      },
+      "score": 0.444813,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.4
+      }
+    },
+    {
+      "hand": "65o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4019,
+      "equity_vs_reference": 0.3228,
+      "equity_vs_opener": {
+        "utg": 0.3064,
+        "mp": 0.3115,
+        "btn": 0.362,
+        "sb": 0.3504
+      },
+      "score": 0.379522,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.414286
+      }
+    },
+    {
+      "hand": "65s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4353,
+      "equity_vs_reference": 0.3734,
+      "equity_vs_opener": {
+        "utg": 0.3372,
+        "mp": 0.3471,
+        "btn": 0.3915,
+        "sb": 0.385
+      },
+      "score": 0.478841,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.414286
+      }
+    },
+    {
+      "hand": "66",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.6328,
+      "equity_vs_reference": 0.5038,
+      "equity_vs_opener": {
+        "utg": 0.4306,
+        "mp": 0.4674,
+        "btn": 0.5573,
+        "sb": 0.5355
+      },
+      "score": 0.567431,
+      "features": {
+        "pair_component": 0.714286,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.428571
+      }
+    },
+    {
+      "hand": "72o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3408,
+      "equity_vs_reference": 0.2825,
+      "equity_vs_opener": {
+        "utg": 0.2571,
+        "mp": 0.266,
+        "btn": 0.303,
+        "sb": 0.2959
+      },
+      "score": 0.264177,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.428571
+      }
+    },
+    {
+      "hand": "72s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.3788,
+      "equity_vs_reference": 0.3152,
+      "equity_vs_opener": {
+        "utg": 0.2848,
+        "mp": 0.2964,
+        "btn": 0.3338,
+        "sb": 0.3322
+      },
+      "score": 0.360674,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.428571
+      }
+    },
+    {
+      "hand": "73o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3676,
+      "equity_vs_reference": 0.2937,
+      "equity_vs_opener": {
+        "utg": 0.264,
+        "mp": 0.287,
+        "btn": 0.3196,
+        "sb": 0.3105
+      },
+      "score": 0.302491,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.442857
+      }
+    },
+    {
+      "hand": "73s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.3996,
+      "equity_vs_reference": 0.3311,
+      "equity_vs_opener": {
+        "utg": 0.2942,
+        "mp": 0.3197,
+        "btn": 0.3493,
+        "sb": 0.3457
+      },
+      "score": 0.398071,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.442857
+      }
+    },
+    {
+      "hand": "74o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3816,
+      "equity_vs_reference": 0.3051,
+      "equity_vs_opener": {
+        "utg": 0.278,
+        "mp": 0.2992,
+        "btn": 0.3307,
+        "sb": 0.3221
+      },
+      "score": 0.331422,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.457143
+      }
+    },
+    {
+      "hand": "74s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4181,
+      "equity_vs_reference": 0.3418,
+      "equity_vs_opener": {
+        "utg": 0.312,
+        "mp": 0.3273,
+        "btn": 0.3699,
+        "sb": 0.3663
+      },
+      "score": 0.428348,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.457143
+      }
+    },
+    {
+      "hand": "75o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4002,
+      "equity_vs_reference": 0.3132,
+      "equity_vs_opener": {
+        "utg": 0.2984,
+        "mp": 0.312,
+        "btn": 0.3593,
+        "sb": 0.3494
+      },
+      "score": 0.361076,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.471429
+      }
+    },
+    {
+      "hand": "75s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4346,
+      "equity_vs_reference": 0.3524,
+      "equity_vs_opener": {
+        "utg": 0.3279,
+        "mp": 0.3356,
+        "btn": 0.3885,
+        "sb": 0.3825
+      },
+      "score": 0.457909,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.471429
+      }
+    },
+    {
+      "hand": "76o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.427,
+      "equity_vs_reference": 0.3339,
+      "equity_vs_opener": {
+        "utg": 0.3086,
+        "mp": 0.3189,
+        "btn": 0.3755,
+        "sb": 0.3636
+      },
+      "score": 0.396789,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.485714
+      }
+    },
+    {
+      "hand": "76s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.451,
+      "equity_vs_reference": 0.3746,
+      "equity_vs_opener": {
+        "utg": 0.3457,
+        "mp": 0.3525,
+        "btn": 0.3971,
+        "sb": 0.3972
+      },
+      "score": 0.490372,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.485714
+      }
+    },
+    {
+      "hand": "77",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.6649,
+      "equity_vs_reference": 0.514,
+      "equity_vs_opener": {
+        "utg": 0.4712,
+        "mp": 0.4987,
+        "btn": 0.566,
+        "sb": 0.565
+      },
+      "score": 0.591193,
+      "features": {
+        "pair_component": 0.75,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.5
+      }
+    },
+    {
+      "hand": "82o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3696,
+      "equity_vs_reference": 0.2852,
+      "equity_vs_opener": {
+        "utg": 0.2549,
+        "mp": 0.2739,
+        "btn": 0.3096,
+        "sb": 0.3145
+      },
+      "score": 0.279525,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.485714
+      }
+    },
+    {
+      "hand": "82s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.3981,
+      "equity_vs_reference": 0.321,
+      "equity_vs_opener": {
+        "utg": 0.2883,
+        "mp": 0.3047,
+        "btn": 0.3395,
+        "sb": 0.3448
+      },
+      "score": 0.373434,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.485714
+      }
+    },
+    {
+      "hand": "83o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.373,
+      "equity_vs_reference": 0.2805,
+      "equity_vs_opener": {
+        "utg": 0.2615,
+        "mp": 0.2685,
+        "btn": 0.3195,
+        "sb": 0.3029
+      },
+      "score": 0.280661,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.5
+      }
+    },
+    {
+      "hand": "83s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4097,
+      "equity_vs_reference": 0.3286,
+      "equity_vs_opener": {
+        "utg": 0.2952,
+        "mp": 0.3135,
+        "btn": 0.3489,
+        "sb": 0.3484
+      },
+      "score": 0.380531,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.5
+      }
+    },
+    {
+      "hand": "84o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.392,
+      "equity_vs_reference": 0.3038,
+      "equity_vs_opener": {
+        "utg": 0.2661,
+        "mp": 0.2812,
+        "btn": 0.3332,
+        "sb": 0.3266
+      },
+      "score": 0.319287,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.514286
+      }
+    },
+    {
+      "hand": "84s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4278,
+      "equity_vs_reference": 0.3444,
+      "equity_vs_opener": {
+        "utg": 0.3089,
+        "mp": 0.3295,
+        "btn": 0.3586,
+        "sb": 0.3666
+      },
+      "score": 0.416973,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.514286
+      }
+    },
+    {
+      "hand": "85o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4118,
+      "equity_vs_reference": 0.3043,
+      "equity_vs_opener": {
+        "utg": 0.2802,
+        "mp": 0.3034,
+        "btn": 0.354,
+        "sb": 0.3437
+      },
+      "score": 0.347492,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.528571
+      }
+    },
+    {
+      "hand": "85s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4473,
+      "equity_vs_reference": 0.3569,
+      "equity_vs_opener": {
+        "utg": 0.3211,
+        "mp": 0.3367,
+        "btn": 0.3778,
+        "sb": 0.3741
+      },
+      "score": 0.448071,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.528571
+      }
+    },
+    {
+      "hand": "86o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4381,
+      "equity_vs_reference": 0.3304,
+      "equity_vs_opener": {
+        "utg": 0.2975,
+        "mp": 0.3136,
+        "btn": 0.3612,
+        "sb": 0.3543
+      },
+      "score": 0.384372,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.542857
+      }
+    },
+    {
+      "hand": "86s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.468,
+      "equity_vs_reference": 0.3683,
+      "equity_vs_opener": {
+        "utg": 0.3341,
+        "mp": 0.353,
+        "btn": 0.3992,
+        "sb": 0.3925
+      },
+      "score": 0.479312,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.542857
+      }
+    },
+    {
+      "hand": "87o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4525,
+      "equity_vs_reference": 0.344,
+      "equity_vs_opener": {
+        "utg": 0.3187,
+        "mp": 0.3283,
+        "btn": 0.3769,
+        "sb": 0.379
+      },
+      "score": 0.413969,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.557143
+      }
+    },
+    {
+      "hand": "87s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4832,
+      "equity_vs_reference": 0.3728,
+      "equity_vs_opener": {
+        "utg": 0.3532,
+        "mp": 0.3643,
+        "btn": 0.4073,
+        "sb": 0.4054
+      },
+      "score": 0.506876,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.557143
+      }
+    },
+    {
+      "hand": "88",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.6927,
+      "equity_vs_reference": 0.5461,
+      "equity_vs_opener": {
+        "utg": 0.4843,
+        "mp": 0.5164,
+        "btn": 0.6044,
+        "sb": 0.5915
+      },
+      "score": 0.618984,
+      "features": {
+        "pair_component": 0.785714,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.571429
+      }
+    },
+    {
+      "hand": "92o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3902,
+      "equity_vs_reference": 0.2889,
+      "equity_vs_opener": {
+        "utg": 0.2584,
+        "mp": 0.2811,
+        "btn": 0.312,
+        "sb": 0.3075
+      },
+      "score": 0.292225,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.542857
+      }
+    },
+    {
+      "hand": "92s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4218,
+      "equity_vs_reference": 0.3247,
+      "equity_vs_opener": {
+        "utg": 0.2935,
+        "mp": 0.3071,
+        "btn": 0.3512,
+        "sb": 0.3478
+      },
+      "score": 0.387241,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.542857
+      }
+    },
+    {
+      "hand": "93o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.3973,
+      "equity_vs_reference": 0.2879,
+      "equity_vs_opener": {
+        "utg": 0.2658,
+        "mp": 0.2795,
+        "btn": 0.3212,
+        "sb": 0.3133
+      },
+      "score": 0.295607,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.557143
+      }
+    },
+    {
+      "hand": "93s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4315,
+      "equity_vs_reference": 0.3318,
+      "equity_vs_opener": {
+        "utg": 0.3037,
+        "mp": 0.3142,
+        "btn": 0.355,
+        "sb": 0.3454
+      },
+      "score": 0.393548,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.557143
+      }
+    },
+    {
+      "hand": "94o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4018,
+      "equity_vs_reference": 0.2937,
+      "equity_vs_opener": {
+        "utg": 0.2626,
+        "mp": 0.2761,
+        "btn": 0.3236,
+        "sb": 0.3247
+      },
+      "score": 0.299762,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.571429
+      }
+    },
+    {
+      "hand": "94s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4398,
+      "equity_vs_reference": 0.3312,
+      "equity_vs_opener": {
+        "utg": 0.2974,
+        "mp": 0.3192,
+        "btn": 0.3586,
+        "sb": 0.3564
+      },
+      "score": 0.397429,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.571429
+      }
+    },
+    {
+      "hand": "95o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.425,
+      "equity_vs_reference": 0.3024,
+      "equity_vs_opener": {
+        "utg": 0.2686,
+        "mp": 0.2995,
+        "btn": 0.3447,
+        "sb": 0.3324
+      },
+      "score": 0.336221,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.585714
+      }
+    },
+    {
+      "hand": "95s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4537,
+      "equity_vs_reference": 0.3407,
+      "equity_vs_opener": {
+        "utg": 0.3165,
+        "mp": 0.3327,
+        "btn": 0.382,
+        "sb": 0.3807
+      },
+      "score": 0.430835,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.585714
+      }
+    },
+    {
+      "hand": "96o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4451,
+      "equity_vs_reference": 0.3185,
+      "equity_vs_opener": {
+        "utg": 0.2902,
+        "mp": 0.3125,
+        "btn": 0.3472,
+        "sb": 0.3602
+      },
+      "score": 0.368417,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.6
+      }
+    },
+    {
+      "hand": "96s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4715,
+      "equity_vs_reference": 0.3573,
+      "equity_vs_opener": {
+        "utg": 0.3333,
+        "mp": 0.3535,
+        "btn": 0.4,
+        "sb": 0.3921
+      },
+      "score": 0.46235,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.6
+      }
+    },
+    {
+      "hand": "97o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4609,
+      "equity_vs_reference": 0.3273,
+      "equity_vs_opener": {
+        "utg": 0.3044,
+        "mp": 0.3244,
+        "btn": 0.3721,
+        "sb": 0.3769
+      },
+      "score": 0.397283,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.614286
+      }
+    },
+    {
+      "hand": "97s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4887,
+      "equity_vs_reference": 0.3678,
+      "equity_vs_opener": {
+        "utg": 0.3429,
+        "mp": 0.3618,
+        "btn": 0.4013,
+        "sb": 0.4028
+      },
+      "score": 0.492145,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.614286
+      }
+    },
+    {
+      "hand": "98o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4843,
+      "equity_vs_reference": 0.3466,
+      "equity_vs_opener": {
+        "utg": 0.3263,
+        "mp": 0.3367,
+        "btn": 0.3971,
+        "sb": 0.3792
+      },
+      "score": 0.431432,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.628571
+      }
+    },
+    {
+      "hand": "98s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5069,
+      "equity_vs_reference": 0.3827,
+      "equity_vs_opener": {
+        "utg": 0.3597,
+        "mp": 0.3769,
+        "btn": 0.4262,
+        "sb": 0.4286
+      },
+      "score": 0.523374,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.628571
+      }
+    },
+    {
+      "hand": "99",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.7193,
+      "equity_vs_reference": 0.5785,
+      "equity_vs_opener": {
+        "utg": 0.5161,
+        "mp": 0.5581,
+        "btn": 0.6377,
+        "sb": 0.6277
+      },
+      "score": 0.646373,
+      "features": {
+        "pair_component": 0.821429,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.642857
+      }
+    },
+    {
+      "hand": "A2o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5524,
+      "equity_vs_reference": 0.3995,
+      "equity_vs_opener": {
+        "utg": 0.358,
+        "mp": 0.3774,
+        "btn": 0.474,
+        "sb": 0.4623
+      },
+      "score": 0.424478,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.828571
+      }
+    },
+    {
+      "hand": "A2s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5741,
+      "equity_vs_reference": 0.4391,
+      "equity_vs_opener": {
+        "utg": 0.401,
+        "mp": 0.4065,
+        "btn": 0.5023,
+        "sb": 0.4965
+      },
+      "score": 0.517003,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.828571
+      }
+    },
+    {
+      "hand": "A3o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5581,
+      "equity_vs_reference": 0.4099,
+      "equity_vs_opener": {
+        "utg": 0.3674,
+        "mp": 0.3858,
+        "btn": 0.4844,
+        "sb": 0.4753
+      },
+      "score": 0.405253,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.842857
+      }
+    },
+    {
+      "hand": "A3s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5816,
+      "equity_vs_reference": 0.4353,
+      "equity_vs_opener": {
+        "utg": 0.3926,
+        "mp": 0.4214,
+        "btn": 0.5152,
+        "sb": 0.5061
+      },
+      "score": 0.494836,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.842857
+      }
+    },
+    {
+      "hand": "A4o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.564,
+      "equity_vs_reference": 0.4068,
+      "equity_vs_opener": {
+        "utg": 0.3642,
+        "mp": 0.3896,
+        "btn": 0.4829,
+        "sb": 0.489
+      },
+      "score": 0.407673,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.857143
+      }
+    },
+    {
+      "hand": "A4s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5924,
+      "equity_vs_reference": 0.4405,
+      "equity_vs_opener": {
+        "utg": 0.4009,
+        "mp": 0.4238,
+        "btn": 0.5194,
+        "sb": 0.5074
+      },
+      "score": 0.501035,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.857143
+      }
+    },
+    {
+      "hand": "A5o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5754,
+      "equity_vs_reference": 0.4094,
+      "equity_vs_opener": {
+        "utg": 0.3689,
+        "mp": 0.3961,
+        "btn": 0.5048,
+        "sb": 0.4844
+      },
+      "score": 0.41347,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.871429
+      }
+    },
+    {
+      "hand": "A5s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5977,
+      "equity_vs_reference": 0.4394,
+      "equity_vs_opener": {
+        "utg": 0.4051,
+        "mp": 0.433,
+        "btn": 0.5204,
+        "sb": 0.5197
+      },
+      "score": 0.503759,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.871429
+      }
+    },
+    {
+      "hand": "A6o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5711,
+      "equity_vs_reference": 0.418,
+      "equity_vs_opener": {
+        "utg": 0.3665,
+        "mp": 0.3933,
+        "btn": 0.4999,
+        "sb": 0.4913
+      },
+      "score": 0.415242,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.885714
+      }
+    },
+    {
+      "hand": "A6s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5992,
+      "equity_vs_reference": 0.4456,
+      "equity_vs_opener": {
+        "utg": 0.3991,
+        "mp": 0.4257,
+        "btn": 0.526,
+        "sb": 0.5184
+      },
+      "score": 0.506983,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.885714
+      }
+    },
+    {
+      "hand": "A7o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5887,
+      "equity_vs_reference": 0.4267,
+      "equity_vs_opener": {
+        "utg": 0.3729,
+        "mp": 0.4191,
+        "btn": 0.5053,
+        "sb": 0.4965
+      },
+      "score": 0.42472,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.9
+      }
+    },
+    {
+      "hand": "A7s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6135,
+      "equity_vs_reference": 0.4618,
+      "equity_vs_opener": {
+        "utg": 0.4085,
+        "mp": 0.4399,
+        "btn": 0.5292,
+        "sb": 0.5226
+      },
+      "score": 0.517183,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.9
+      }
+    },
+    {
+      "hand": "A8o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5967,
+      "equity_vs_reference": 0.4566,
+      "equity_vs_opener": {
+        "utg": 0.3834,
+        "mp": 0.4301,
+        "btn": 0.5176,
+        "sb": 0.5128
+      },
+      "score": 0.436146,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.914286
+      }
+    },
+    {
+      "hand": "A8s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6183,
+      "equity_vs_reference": 0.4777,
+      "equity_vs_opener": {
+        "utg": 0.4121,
+        "mp": 0.4581,
+        "btn": 0.5433,
+        "sb": 0.5281
+      },
+      "score": 0.523973,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.914286
+      }
+    },
+    {
+      "hand": "A9o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.6064,
+      "equity_vs_reference": 0.4831,
+      "equity_vs_opener": {
+        "utg": 0.4014,
+        "mp": 0.4405,
+        "btn": 0.5448,
+        "sb": 0.53
+      },
+      "score": 0.447299,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.928571
+      }
+    },
+    {
+      "hand": "A9s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6267,
+      "equity_vs_reference": 0.5122,
+      "equity_vs_opener": {
+        "utg": 0.4253,
+        "mp": 0.4692,
+        "btn": 0.5758,
+        "sb": 0.5549
+      },
+      "score": 0.536703,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.928571
+      }
+    },
+    {
+      "hand": "AA",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.8523,
+      "equity_vs_reference": 0.857,
+      "equity_vs_opener": {
+        "utg": 0.8313,
+        "mp": 0.8282,
+        "btn": 0.8361,
+        "sb": 0.8352
+      },
+      "score": 0.81257,
+      "features": {
+        "pair_component": 1.0,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 1.0
+      }
+    },
+    {
+      "hand": "AJo",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.6349,
+      "equity_vs_reference": 0.5648,
+      "equity_vs_opener": {
+        "utg": 0.452,
+        "mp": 0.4974,
+        "btn": 0.5885,
+        "sb": 0.5846
+      },
+      "score": 0.524992,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.957143
+      }
+    },
+    {
+      "hand": "AJs",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.65,
+      "equity_vs_reference": 0.5806,
+      "equity_vs_opener": {
+        "utg": 0.4838,
+        "mp": 0.5292,
+        "btn": 0.6138,
+        "sb": 0.6023
+      },
+      "score": 0.609207,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.957143
+      }
+    },
+    {
+      "hand": "AKo",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.6524,
+      "equity_vs_reference": 0.6307,
+      "equity_vs_opener": {
+        "utg": 0.5545,
+        "mp": 0.5815,
+        "btn": 0.6274,
+        "sb": 0.6225
+      },
+      "score": 0.58988,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.985714
+      }
+    },
+    {
+      "hand": "AKs",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6721,
+      "equity_vs_reference": 0.6534,
+      "equity_vs_opener": {
+        "utg": 0.5819,
+        "mp": 0.5906,
+        "btn": 0.6472,
+        "sb": 0.6525
+      },
+      "score": 0.677443,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.985714
+      }
+    },
+    {
+      "hand": "AQo",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.6405,
+      "equity_vs_reference": 0.5955,
+      "equity_vs_opener": {
+        "utg": 0.5055,
+        "mp": 0.5363,
+        "btn": 0.6162,
+        "sb": 0.5933
+      },
+      "score": 0.555787,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.971429
+      }
+    },
+    {
+      "hand": "AQs",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6608,
+      "equity_vs_reference": 0.6113,
+      "equity_vs_opener": {
+        "utg": 0.5317,
+        "mp": 0.5617,
+        "btn": 0.6228,
+        "sb": 0.6158
+      },
+      "score": 0.641835,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.971429
+      }
+    },
+    {
+      "hand": "ATo",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.6254,
+      "equity_vs_reference": 0.5251,
+      "equity_vs_opener": {
+        "utg": 0.4239,
+        "mp": 0.4644,
+        "btn": 0.5719,
+        "sb": 0.5627
+      },
+      "score": 0.490585,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.942857
+      }
+    },
+    {
+      "hand": "ATs",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6441,
+      "equity_vs_reference": 0.5564,
+      "equity_vs_opener": {
+        "utg": 0.4602,
+        "mp": 0.4951,
+        "btn": 0.5998,
+        "sb": 0.5857
+      },
+      "score": 0.579962,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.942857
+      }
+    },
+    {
+      "hand": "J2o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4404,
+      "equity_vs_reference": 0.2902,
+      "equity_vs_opener": {
+        "utg": 0.2716,
+        "mp": 0.2943,
+        "btn": 0.3548,
+        "sb": 0.3632
+      },
+      "score": 0.319277,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.657143
+      }
+    },
+    {
+      "hand": "J2s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4709,
+      "equity_vs_reference": 0.3324,
+      "equity_vs_opener": {
+        "utg": 0.3072,
+        "mp": 0.3281,
+        "btn": 0.3762,
+        "sb": 0.3834
+      },
+      "score": 0.415502,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.657143
+      }
+    },
+    {
+      "hand": "J3o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4544,
+      "equity_vs_reference": 0.2989,
+      "equity_vs_opener": {
+        "utg": 0.2789,
+        "mp": 0.2955,
+        "btn": 0.361,
+        "sb": 0.357
+      },
+      "score": 0.327486,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.671429
+      }
+    },
+    {
+      "hand": "J3s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4877,
+      "equity_vs_reference": 0.3331,
+      "equity_vs_opener": {
+        "utg": 0.3106,
+        "mp": 0.3449,
+        "btn": 0.3849,
+        "sb": 0.3888
+      },
+      "score": 0.422691,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.671429
+      }
+    },
+    {
+      "hand": "J4o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4583,
+      "equity_vs_reference": 0.3015,
+      "equity_vs_opener": {
+        "utg": 0.2778,
+        "mp": 0.3,
+        "btn": 0.3664,
+        "sb": 0.3565
+      },
+      "score": 0.330651,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.685714
+      }
+    },
+    {
+      "hand": "J4s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4887,
+      "equity_vs_reference": 0.3329,
+      "equity_vs_opener": {
+        "utg": 0.3199,
+        "mp": 0.3325,
+        "btn": 0.4034,
+        "sb": 0.3957
+      },
+      "score": 0.424105,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.685714
+      }
+    },
+    {
+      "hand": "J5o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4727,
+      "equity_vs_reference": 0.3011,
+      "equity_vs_opener": {
+        "utg": 0.2833,
+        "mp": 0.3115,
+        "btn": 0.3775,
+        "sb": 0.3656
+      },
+      "score": 0.33672,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.7
+      }
+    },
+    {
+      "hand": "J5s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5007,
+      "equity_vs_reference": 0.3447,
+      "equity_vs_opener": {
+        "utg": 0.3234,
+        "mp": 0.3407,
+        "btn": 0.4102,
+        "sb": 0.4077
+      },
+      "score": 0.432406,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.7
+      }
+    },
+    {
+      "hand": "J6o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4781,
+      "equity_vs_reference": 0.3076,
+      "equity_vs_opener": {
+        "utg": 0.2912,
+        "mp": 0.3145,
+        "btn": 0.3854,
+        "sb": 0.3738
+      },
+      "score": 0.341386,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.714286
+      }
+    },
+    {
+      "hand": "J6s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5068,
+      "equity_vs_reference": 0.3413,
+      "equity_vs_opener": {
+        "utg": 0.323,
+        "mp": 0.3548,
+        "btn": 0.4133,
+        "sb": 0.3989
+      },
+      "score": 0.434826,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.714286
+      }
+    },
+    {
+      "hand": "J7o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5019,
+      "equity_vs_reference": 0.3223,
+      "equity_vs_opener": {
+        "utg": 0.3072,
+        "mp": 0.3291,
+        "btn": 0.3881,
+        "sb": 0.3872
+      },
+      "score": 0.379512,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.728571
+      }
+    },
+    {
+      "hand": "J7s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5229,
+      "equity_vs_reference": 0.357,
+      "equity_vs_opener": {
+        "utg": 0.3327,
+        "mp": 0.3631,
+        "btn": 0.4358,
+        "sb": 0.4167
+      },
+      "score": 0.470566,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.728571
+      }
+    },
+    {
+      "hand": "J8o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5116,
+      "equity_vs_reference": 0.332,
+      "equity_vs_opener": {
+        "utg": 0.3216,
+        "mp": 0.3517,
+        "btn": 0.4103,
+        "sb": 0.4033
+      },
+      "score": 0.406475,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.742857
+      }
+    },
+    {
+      "hand": "J8s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.544,
+      "equity_vs_reference": 0.3645,
+      "equity_vs_opener": {
+        "utg": 0.3588,
+        "mp": 0.3663,
+        "btn": 0.4439,
+        "sb": 0.4384
+      },
+      "score": 0.500954,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.742857
+      }
+    },
+    {
+      "hand": "J9o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5355,
+      "equity_vs_reference": 0.3551,
+      "equity_vs_opener": {
+        "utg": 0.3369,
+        "mp": 0.359,
+        "btn": 0.4222,
+        "sb": 0.4218
+      },
+      "score": 0.441787,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.757143
+      }
+    },
+    {
+      "hand": "J9s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.555,
+      "equity_vs_reference": 0.3826,
+      "equity_vs_opener": {
+        "utg": 0.3664,
+        "mp": 0.3915,
+        "btn": 0.4617,
+        "sb": 0.4546
+      },
+      "score": 0.530473,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.757143
+      }
+    },
+    {
+      "hand": "JJ",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.7742,
+      "equity_vs_reference": 0.6554,
+      "equity_vs_opener": {
+        "utg": 0.6155,
+        "mp": 0.643,
+        "btn": 0.7151,
+        "sb": 0.7196
+      },
+      "score": 0.704842,
+      "features": {
+        "pair_component": 0.892857,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.785714
+      }
+    },
+    {
+      "hand": "JTo",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5517,
+      "equity_vs_reference": 0.3661,
+      "equity_vs_opener": {
+        "utg": 0.3563,
+        "mp": 0.3854,
+        "btn": 0.4626,
+        "sb": 0.4496
+      },
+      "score": 0.471312,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.771429
+      }
+    },
+    {
+      "hand": "JTs",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5696,
+      "equity_vs_reference": 0.4026,
+      "equity_vs_opener": {
+        "utg": 0.3941,
+        "mp": 0.4199,
+        "btn": 0.4849,
+        "sb": 0.4864
+      },
+      "score": 0.561726,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.771429
+      }
+    },
+    {
+      "hand": "K2o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5029,
+      "equity_vs_reference": 0.3217,
+      "equity_vs_opener": {
+        "utg": 0.3067,
+        "mp": 0.3283,
+        "btn": 0.417,
+        "sb": 0.4204
+      },
+      "score": 0.358163,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.771429
+      }
+    },
+    {
+      "hand": "K2s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5347,
+      "equity_vs_reference": 0.3521,
+      "equity_vs_opener": {
+        "utg": 0.339,
+        "mp": 0.3614,
+        "btn": 0.4464,
+        "sb": 0.4464
+      },
+      "score": 0.451893,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.771429
+      }
+    },
+    {
+      "hand": "K3o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5135,
+      "equity_vs_reference": 0.318,
+      "equity_vs_opener": {
+        "utg": 0.308,
+        "mp": 0.3382,
+        "btn": 0.4307,
+        "sb": 0.4214
+      },
+      "score": 0.36209,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.785714
+      }
+    },
+    {
+      "hand": "K3s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5423,
+      "equity_vs_reference": 0.3528,
+      "equity_vs_opener": {
+        "utg": 0.3563,
+        "mp": 0.363,
+        "btn": 0.4455,
+        "sb": 0.4578
+      },
+      "score": 0.455869,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.785714
+      }
+    },
+    {
+      "hand": "K4o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5271,
+      "equity_vs_reference": 0.3213,
+      "equity_vs_opener": {
+        "utg": 0.3163,
+        "mp": 0.3407,
+        "btn": 0.4359,
+        "sb": 0.4344
+      },
+      "score": 0.368788,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.8
+      }
+    },
+    {
+      "hand": "K4s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5465,
+      "equity_vs_reference": 0.3561,
+      "equity_vs_opener": {
+        "utg": 0.3473,
+        "mp": 0.3645,
+        "btn": 0.4585,
+        "sb": 0.4655
+      },
+      "score": 0.459278,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.8
+      }
+    },
+    {
+      "hand": "K5o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5336,
+      "equity_vs_reference": 0.328,
+      "equity_vs_opener": {
+        "utg": 0.3178,
+        "mp": 0.3357,
+        "btn": 0.4446,
+        "sb": 0.439
+      },
+      "score": 0.373903,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.814286
+      }
+    },
+    {
+      "hand": "K5s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5578,
+      "equity_vs_reference": 0.3659,
+      "equity_vs_opener": {
+        "utg": 0.3523,
+        "mp": 0.3736,
+        "btn": 0.4769,
+        "sb": 0.4643
+      },
+      "score": 0.466863,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.814286
+      }
+    },
+    {
+      "hand": "K6o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5437,
+      "equity_vs_reference": 0.338,
+      "equity_vs_opener": {
+        "utg": 0.3196,
+        "mp": 0.3503,
+        "btn": 0.4513,
+        "sb": 0.4517
+      },
+      "score": 0.381095,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.828571
+      }
+    },
+    {
+      "hand": "K6s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5696,
+      "equity_vs_reference": 0.3705,
+      "equity_vs_opener": {
+        "utg": 0.3683,
+        "mp": 0.3752,
+        "btn": 0.4713,
+        "sb": 0.476
+      },
+      "score": 0.473265,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.828571
+      }
+    },
+    {
+      "hand": "K7o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5502,
+      "equity_vs_reference": 0.3347,
+      "equity_vs_opener": {
+        "utg": 0.3276,
+        "mp": 0.3533,
+        "btn": 0.4498,
+        "sb": 0.4536
+      },
+      "score": 0.383658,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.842857
+      }
+    },
+    {
+      "hand": "K7s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5755,
+      "equity_vs_reference": 0.3733,
+      "equity_vs_opener": {
+        "utg": 0.3649,
+        "mp": 0.3922,
+        "btn": 0.4739,
+        "sb": 0.4804
+      },
+      "score": 0.477172,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.842857
+      }
+    },
+    {
+      "hand": "K8o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5538,
+      "equity_vs_reference": 0.3373,
+      "equity_vs_opener": {
+        "utg": 0.3333,
+        "mp": 0.3545,
+        "btn": 0.4646,
+        "sb": 0.4537
+      },
+      "score": 0.386721,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.857143
+      }
+    },
+    {
+      "hand": "K8s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.583,
+      "equity_vs_reference": 0.3837,
+      "equity_vs_opener": {
+        "utg": 0.3723,
+        "mp": 0.3893,
+        "btn": 0.4896,
+        "sb": 0.4853
+      },
+      "score": 0.483545,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.857143
+      }
+    },
+    {
+      "hand": "K9o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.578,
+      "equity_vs_reference": 0.3666,
+      "equity_vs_opener": {
+        "utg": 0.3497,
+        "mp": 0.3789,
+        "btn": 0.4894,
+        "sb": 0.4798
+      },
+      "score": 0.428649,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.871429
+      }
+    },
+    {
+      "hand": "K9s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6018,
+      "equity_vs_reference": 0.4036,
+      "equity_vs_opener": {
+        "utg": 0.3791,
+        "mp": 0.4018,
+        "btn": 0.5136,
+        "sb": 0.5064
+      },
+      "score": 0.521244,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.871429
+      }
+    },
+    {
+      "hand": "KJo",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.6103,
+      "equity_vs_reference": 0.445,
+      "equity_vs_opener": {
+        "utg": 0.3849,
+        "mp": 0.4172,
+        "btn": 0.5276,
+        "sb": 0.5249
+      },
+      "score": 0.501877,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.9
+      }
+    },
+    {
+      "hand": "KJs",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6234,
+      "equity_vs_reference": 0.4616,
+      "equity_vs_opener": {
+        "utg": 0.424,
+        "mp": 0.4395,
+        "btn": 0.5585,
+        "sb": 0.5585
+      },
+      "score": 0.585568,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.9
+      }
+    },
+    {
+      "hand": "KK",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.8271,
+      "equity_vs_reference": 0.7457,
+      "equity_vs_opener": {
+        "utg": 0.7494,
+        "mp": 0.7554,
+        "btn": 0.7847,
+        "sb": 0.7888
+      },
+      "score": 0.765917,
+      "features": {
+        "pair_component": 0.964286,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.928571
+      }
+    },
+    {
+      "hand": "KQo",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.6133,
+      "equity_vs_reference": 0.4652,
+      "equity_vs_opener": {
+        "utg": 0.4289,
+        "mp": 0.4431,
+        "btn": 0.5473,
+        "sb": 0.55
+      },
+      "score": 0.529106,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.914286
+      }
+    },
+    {
+      "hand": "KQs",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6342,
+      "equity_vs_reference": 0.4943,
+      "equity_vs_opener": {
+        "utg": 0.4525,
+        "mp": 0.476,
+        "btn": 0.5718,
+        "sb": 0.5726
+      },
+      "score": 0.618666,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.914286
+      }
+    },
+    {
+      "hand": "KTo",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5962,
+      "equity_vs_reference": 0.4109,
+      "equity_vs_opener": {
+        "utg": 0.3734,
+        "mp": 0.4031,
+        "btn": 0.5195,
+        "sb": 0.5069
+      },
+      "score": 0.467258,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.885714
+      }
+    },
+    {
+      "hand": "KTs",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6222,
+      "equity_vs_reference": 0.4364,
+      "equity_vs_opener": {
+        "utg": 0.4178,
+        "mp": 0.4276,
+        "btn": 0.5445,
+        "sb": 0.5359
+      },
+      "score": 0.557735,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.885714
+      }
+    },
+    {
+      "hand": "Q2o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4729,
+      "equity_vs_reference": 0.3007,
+      "equity_vs_opener": {
+        "utg": 0.2838,
+        "mp": 0.307,
+        "btn": 0.3754,
+        "sb": 0.3629
+      },
+      "score": 0.33784,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.714286
+      }
+    },
+    {
+      "hand": "Q2s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.502,
+      "equity_vs_reference": 0.3445,
+      "equity_vs_opener": {
+        "utg": 0.3265,
+        "mp": 0.3363,
+        "btn": 0.4126,
+        "sb": 0.408
+      },
+      "score": 0.43396,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.714286
+      }
+    },
+    {
+      "hand": "Q3o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4799,
+      "equity_vs_reference": 0.3054,
+      "equity_vs_opener": {
+        "utg": 0.2841,
+        "mp": 0.3137,
+        "btn": 0.3933,
+        "sb": 0.3798
+      },
+      "score": 0.342599,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.728571
+      }
+    },
+    {
+      "hand": "Q3s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5134,
+      "equity_vs_reference": 0.3413,
+      "equity_vs_opener": {
+        "utg": 0.3262,
+        "mp": 0.3462,
+        "btn": 0.4149,
+        "sb": 0.4192
+      },
+      "score": 0.438309,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.728571
+      }
+    },
+    {
+      "hand": "Q4o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4896,
+      "equity_vs_reference": 0.305,
+      "equity_vs_opener": {
+        "utg": 0.2952,
+        "mp": 0.3075,
+        "btn": 0.3923,
+        "sb": 0.3883
+      },
+      "score": 0.347054,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.742857
+      }
+    },
+    {
+      "hand": "Q4s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5185,
+      "equity_vs_reference": 0.3434,
+      "equity_vs_opener": {
+        "utg": 0.3307,
+        "mp": 0.3529,
+        "btn": 0.4324,
+        "sb": 0.4192
+      },
+      "score": 0.441769,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.742857
+      }
+    },
+    {
+      "hand": "Q5o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5024,
+      "equity_vs_reference": 0.3015,
+      "equity_vs_opener": {
+        "utg": 0.2928,
+        "mp": 0.3203,
+        "btn": 0.4076,
+        "sb": 0.3945
+      },
+      "score": 0.351771,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.757143
+      }
+    },
+    {
+      "hand": "Q5s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5305,
+      "equity_vs_reference": 0.3468,
+      "equity_vs_opener": {
+        "utg": 0.3255,
+        "mp": 0.3583,
+        "btn": 0.4446,
+        "sb": 0.4309
+      },
+      "score": 0.447969,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.757143
+      }
+    },
+    {
+      "hand": "Q6o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5124,
+      "equity_vs_reference": 0.3236,
+      "equity_vs_opener": {
+        "utg": 0.3014,
+        "mp": 0.3275,
+        "btn": 0.407,
+        "sb": 0.4144
+      },
+      "score": 0.361947,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.771429
+      }
+    },
+    {
+      "hand": "Q6s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5322,
+      "equity_vs_reference": 0.3599,
+      "equity_vs_opener": {
+        "utg": 0.3356,
+        "mp": 0.3666,
+        "btn": 0.4486,
+        "sb": 0.4321
+      },
+      "score": 0.452951,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.771429
+      }
+    },
+    {
+      "hand": "Q7o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5155,
+      "equity_vs_reference": 0.3112,
+      "equity_vs_opener": {
+        "utg": 0.3167,
+        "mp": 0.3302,
+        "btn": 0.4109,
+        "sb": 0.4143
+      },
+      "score": 0.361088,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.785714
+      }
+    },
+    {
+      "hand": "Q7s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5436,
+      "equity_vs_reference": 0.3512,
+      "equity_vs_opener": {
+        "utg": 0.3514,
+        "mp": 0.3612,
+        "btn": 0.443,
+        "sb": 0.4425
+      },
+      "score": 0.455911,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.785714
+      }
+    },
+    {
+      "hand": "Q8o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5266,
+      "equity_vs_reference": 0.3259,
+      "equity_vs_opener": {
+        "utg": 0.3231,
+        "mp": 0.3476,
+        "btn": 0.4361,
+        "sb": 0.4187
+      },
+      "score": 0.394763,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.8
+      }
+    },
+    {
+      "hand": "Q8s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5529,
+      "equity_vs_reference": 0.3604,
+      "equity_vs_opener": {
+        "utg": 0.3644,
+        "mp": 0.389,
+        "btn": 0.4591,
+        "sb": 0.4555
+      },
+      "score": 0.487593,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.8
+      }
+    },
+    {
+      "hand": "Q9o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.557,
+      "equity_vs_reference": 0.3369,
+      "equity_vs_opener": {
+        "utg": 0.3375,
+        "mp": 0.3679,
+        "btn": 0.4538,
+        "sb": 0.451
+      },
+      "score": 0.429325,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.814286
+      }
+    },
+    {
+      "hand": "Q9s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5749,
+      "equity_vs_reference": 0.3692,
+      "equity_vs_opener": {
+        "utg": 0.3697,
+        "mp": 0.4034,
+        "btn": 0.4738,
+        "sb": 0.4759
+      },
+      "score": 0.518665,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.814286
+      }
+    },
+    {
+      "hand": "QJo",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.579,
+      "equity_vs_reference": 0.3827,
+      "equity_vs_opener": {
+        "utg": 0.3685,
+        "mp": 0.4083,
+        "btn": 0.4975,
+        "sb": 0.4962
+      },
+      "score": 0.490768,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.842857
+      }
+    },
+    {
+      "hand": "QJs",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.6044,
+      "equity_vs_reference": 0.421,
+      "equity_vs_opener": {
+        "utg": 0.4028,
+        "mp": 0.4325,
+        "btn": 0.5295,
+        "sb": 0.5229
+      },
+      "score": 0.584205,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.842857
+      }
+    },
+    {
+      "hand": "QQ",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.7989,
+      "equity_vs_reference": 0.69,
+      "equity_vs_opener": {
+        "utg": 0.6742,
+        "mp": 0.6947,
+        "btn": 0.7444,
+        "sb": 0.7509
+      },
+      "score": 0.732123,
+      "features": {
+        "pair_component": 0.928571,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.857143
+      }
+    },
+    {
+      "hand": "QTo",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5736,
+      "equity_vs_reference": 0.36,
+      "equity_vs_opener": {
+        "utg": 0.3593,
+        "mp": 0.3894,
+        "btn": 0.4852,
+        "sb": 0.477
+      },
+      "score": 0.462047,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.828571
+      }
+    },
+    {
+      "hand": "QTs",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5935,
+      "equity_vs_reference": 0.4021,
+      "equity_vs_opener": {
+        "utg": 0.3966,
+        "mp": 0.4263,
+        "btn": 0.5101,
+        "sb": 0.4983
+      },
+      "score": 0.554522,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.828571
+      }
+    },
+    {
+      "hand": "T2o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4172,
+      "equity_vs_reference": 0.2953,
+      "equity_vs_opener": {
+        "utg": 0.2602,
+        "mp": 0.2863,
+        "btn": 0.3234,
+        "sb": 0.3273
+      },
+      "score": 0.307859,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.6
+      }
+    },
+    {
+      "hand": "T2s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4524,
+      "equity_vs_reference": 0.3391,
+      "equity_vs_opener": {
+        "utg": 0.2945,
+        "mp": 0.3199,
+        "btn": 0.3742,
+        "sb": 0.3644
+      },
+      "score": 0.40613,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.6
+      }
+    },
+    {
+      "hand": "T3o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4237,
+      "equity_vs_reference": 0.2916,
+      "equity_vs_opener": {
+        "utg": 0.2681,
+        "mp": 0.2937,
+        "btn": 0.338,
+        "sb": 0.3402
+      },
+      "score": 0.310323,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.614286
+      }
+    },
+    {
+      "hand": "T3s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4514,
+      "equity_vs_reference": 0.3322,
+      "equity_vs_opener": {
+        "utg": 0.3081,
+        "mp": 0.326,
+        "btn": 0.3791,
+        "sb": 0.3693
+      },
+      "score": 0.40519,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.614286
+      }
+    },
+    {
+      "hand": "T4o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4387,
+      "equity_vs_reference": 0.302,
+      "equity_vs_opener": {
+        "utg": 0.2686,
+        "mp": 0.2879,
+        "btn": 0.3484,
+        "sb": 0.3439
+      },
+      "score": 0.319329,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.628571
+      }
+    },
+    {
+      "hand": "T4s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4571,
+      "equity_vs_reference": 0.3416,
+      "equity_vs_opener": {
+        "utg": 0.3126,
+        "mp": 0.3373,
+        "btn": 0.3817,
+        "sb": 0.3777
+      },
+      "score": 0.410657,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.628571
+      }
+    },
+    {
+      "hand": "T5o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4388,
+      "equity_vs_reference": 0.3036,
+      "equity_vs_opener": {
+        "utg": 0.2667,
+        "mp": 0.2922,
+        "btn": 0.3592,
+        "sb": 0.3458
+      },
+      "score": 0.320909,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.642857
+      }
+    },
+    {
+      "hand": "T5s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.4782,
+      "equity_vs_reference": 0.3314,
+      "equity_vs_opener": {
+        "utg": 0.3121,
+        "mp": 0.3299,
+        "btn": 0.3894,
+        "sb": 0.3815
+      },
+      "score": 0.416643,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.15,
+        "high_card_component": 0.642857
+      }
+    },
+    {
+      "hand": "T6o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.4659,
+      "equity_vs_reference": 0.3192,
+      "equity_vs_opener": {
+        "utg": 0.2894,
+        "mp": 0.3125,
+        "btn": 0.3648,
+        "sb": 0.3649
+      },
+      "score": 0.360442,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.657143
+      }
+    },
+    {
+      "hand": "T6s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.49,
+      "equity_vs_reference": 0.3491,
+      "equity_vs_opener": {
+        "utg": 0.3281,
+        "mp": 0.3512,
+        "btn": 0.4073,
+        "sb": 0.3951
+      },
+      "score": 0.451362,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.4,
+        "high_card_component": 0.657143
+      }
+    },
+    {
+      "hand": "T7o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.478,
+      "equity_vs_reference": 0.3271,
+      "equity_vs_opener": {
+        "utg": 0.3076,
+        "mp": 0.3276,
+        "btn": 0.3775,
+        "sb": 0.3777
+      },
+      "score": 0.387775,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.671429
+      }
+    },
+    {
+      "hand": "T7s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5045,
+      "equity_vs_reference": 0.3656,
+      "equity_vs_opener": {
+        "utg": 0.3343,
+        "mp": 0.36,
+        "btn": 0.4119,
+        "sb": 0.4107
+      },
+      "score": 0.481681,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.6,
+        "high_card_component": 0.671429
+      }
+    },
+    {
+      "hand": "T8o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.5015,
+      "equity_vs_reference": 0.3433,
+      "equity_vs_opener": {
+        "utg": 0.3226,
+        "mp": 0.3503,
+        "btn": 0.3933,
+        "sb": 0.3948
+      },
+      "score": 0.421192,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.685714
+      }
+    },
+    {
+      "hand": "T8s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5175,
+      "equity_vs_reference": 0.3833,
+      "equity_vs_opener": {
+        "utg": 0.3487,
+        "mp": 0.3755,
+        "btn": 0.4269,
+        "sb": 0.4239
+      },
+      "score": 0.511815,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 0.8,
+        "high_card_component": 0.685714
+      }
+    },
+    {
+      "hand": "T9o",
+      "kind": "o",
+      "multiplicity": 12,
+      "equity_vs_random": 0.517,
+      "equity_vs_reference": 0.354,
+      "equity_vs_opener": {
+        "utg": 0.3366,
+        "mp": 0.368,
+        "btn": 0.4098,
+        "sb": 0.4086
+      },
+      "score": 0.45045,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 0.25,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.7
+      }
+    },
+    {
+      "hand": "T9s",
+      "kind": "s",
+      "multiplicity": 4,
+      "equity_vs_random": 0.5354,
+      "equity_vs_reference": 0.3906,
+      "equity_vs_opener": {
+        "utg": 0.3761,
+        "mp": 0.3955,
+        "btn": 0.4476,
+        "sb": 0.4395
+      },
+      "score": 0.541047,
+      "features": {
+        "pair_component": 0.0,
+        "suitedness_component": 1.0,
+        "connectedness_component": 1.0,
+        "high_card_component": 0.7
+      }
+    },
+    {
+      "hand": "TT",
+      "kind": "pair",
+      "multiplicity": 6,
+      "equity_vs_random": 0.7491,
+      "equity_vs_reference": 0.6137,
+      "equity_vs_opener": {
+        "utg": 0.5666,
+        "mp": 0.6005,
+        "btn": 0.6741,
+        "sb": 0.6764
+      },
+      "score": 0.675618,
+      "features": {
+        "pair_component": 0.857143,
+        "suitedness_component": 0.5,
+        "connectedness_component": 0.5,
+        "high_card_component": 0.714286
+      }
+    }
+  ]
+}

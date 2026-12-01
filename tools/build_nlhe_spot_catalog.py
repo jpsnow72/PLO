@@ -20,6 +20,16 @@ pot 200/stack 900).  Turn/river roots apply the PLO standard lines with
 integer-rounded bets (flop 33% bet/call for primary roots; deep-dive
 rivers add a 50% turn bet/call after a checked flop).
 
+Extras (the ``nlhe-deep9`` extension): 400 further entries appended after
+the original 2,249 (which are never modified) — 9max matchups (UTG/MP/BTN/
+SB vs BB from the ``constructed-nlhe-v1-9max-*`` sets) and 200bb matchups
+(BTN/CO/SB vs BB SRP and the BTN vs BB 3-bet pot, reusing the 6max sets at
+the deeper stack), 40 spread textures per flop matchup plus seed-board
+turn/river roots.  Extra entries — and only extra entries — carry
+``stack_bb`` and ``table_max`` fields; their absence on the original
+entries means 100bb / 6max.  ``data/library/nlhe-priority-extras.json``
+lists the extras' ids in recommended solve order.
+
 All output is ASCII-only and written with ``ensure_ascii=False`` (the
 house JSON parser has no \\u escape support).
 
@@ -45,6 +55,7 @@ from build_nlhe_ranges import range_string  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 PREFLOP_DIR = ROOT / "data" / "preflop-nlhe"
 OUT = ROOT / "data" / "library" / "spot-catalog-nlhe.json"
+PRIORITY_OUT = ROOT / "data" / "library" / "nlhe-priority-extras.json"
 TOTAL_COMBOS = 1326
 
 _RANK_VALUE = {r: i + 2 for i, r in enumerate("23456789TJQKA")}
@@ -64,6 +75,14 @@ GROUP_SB_BB = "SRP SB vs BB"
 GROUP_BTN_SB = "SRP BTN vs SB"
 GROUP_3BET = "3-bet pots"
 GROUP_DEEP = "Turn/river deep-dives on canonical boards"
+GROUP_UTG_BB_9 = "SRP UTG vs BB (9max)"
+GROUP_MP_BB_9 = "SRP MP vs BB (9max)"
+GROUP_BTN_BB_9 = "SRP BTN vs BB (9max)"
+GROUP_SB_BB_9 = "SRP SB vs BB (9max)"
+GROUP_BTN_BB_200 = "SRP BTN vs BB (200bb)"
+GROUP_CO_BB_200 = "SRP CO vs BB (200bb)"
+GROUP_SB_BB_200 = "SRP SB vs BB (200bb)"
+GROUP_3BET_200 = "3-bet pots (200bb)"
 
 # Representative texture seeds (the PLO catalog's BOARD_SEEDS, minus the
 # double-paired family which has no three-card flop).
@@ -102,10 +121,16 @@ SEEDS = [
 # ---------------------------------------------------------------------------
 
 
+_CANON_FLOPS = None
+
+
 def _canon_flops() -> list[tuple[str, str, str]]:
     """Every strategically distinct flop, as a canonical board tuple
     (ranks descending; suits relabelled by first occurrence to s,h,d,c —
     the house convention).  Must number exactly 1,755."""
+    global _CANON_FLOPS
+    if _CANON_FLOPS is not None:
+        return _CANON_FLOPS
     deck = [(r, s) for r in _RANKS_DESC for s in range(4)]
     seen: dict[tuple, tuple[str, str, str]] = {}
     for combo in itertools.combinations(deck, 3):
@@ -130,7 +155,31 @@ def _canon_flops() -> list[tuple[str, str, str]]:
     boards = sorted(seen.values(),
                     key=lambda b: (family_of(b), b))
     assert len(boards) == 1755, f"expected 1755 distinct flops, got {len(boards)}"
+    _CANON_FLOPS = boards
     return boards
+
+
+def spread_textures(count: int) -> list[tuple[str, str, str]]:
+    """``count`` canonical flops spread across every texture family:
+    families in sorted order, boards in canonical order inside each
+    family, taken round-robin so no family is exhausted before the
+    others are represented.  Deterministic; used for the extras so each
+    new matchup covers monotone / two-tone / rainbow x paired / trips x
+    height x connected / dry classes."""
+    by_family: dict[str, list] = {}
+    for b in _canon_flops():
+        by_family.setdefault(family_of(b), []).append(b)
+    families = sorted(by_family)
+    picked: list = []
+    idx = {f: 0 for f in families}
+    while len(picked) < count:
+        for f in families:
+            if idx[f] < len(by_family[f]):
+                picked.append(by_family[f][idx[f]])
+                idx[f] += 1
+                if len(picked) == count:
+                    break
+    return picked
 
 
 def family_of(board) -> str:
@@ -199,17 +248,29 @@ def board_for(flop: tuple, street: str) -> tuple:
 class Pair:
     def __init__(self, slug, group, matchup, oop_pos, ip_pos,
                  oop_set, oop_action, ip_set, ip_action,
-                 pot_type, pot, stack, ip_base=None):
+                 pot_type, pot, stack, ip_base=None,
+                 table_prefix="6max", table_size="6max",
+                 stack_bb=100, table_max=6, extra=False, name_suffix=""):
         self.slug, self.group, self.matchup = slug, group, matchup
         self.oop_pos, self.ip_pos = oop_pos, ip_pos
         self.oop_set, self.oop_action = oop_set, oop_action
         self.ip_set, self.ip_action = ip_set, ip_action
         self.pot_type, self.pot, self.stack = pot_type, pot, stack
         self.ip_base = ip_base  # (set_id, action) for continuation products
+        # Extras (nlhe-deep9): id prefix / entry table_size, the
+        # stack_bb + table_max entry fields, and a name suffix.  The
+        # defaults reproduce the original entries exactly.
+        self.table_prefix, self.table_size = table_prefix, table_size
+        self.stack_bb, self.table_max = stack_bb, table_max
+        self.extra, self.name_suffix = extra, name_suffix
 
 
 def _set(slug: str) -> str:
     return f"constructed-nlhe-v1-6max-{slug}"
+
+
+def _set9(slug: str) -> str:
+    return f"constructed-nlhe-v1-9max-{slug}"
 
 
 PAIRS = {
@@ -235,7 +296,71 @@ PAIRS = {
         "SB", "BTN",
         _set("sb-vs-btn"), "three_bet", _set("btn-vs-sb-3bet"), "call",
         "3bet", 200, 900, ip_base=(_set("btn-rfi"), "raise")),
+    # --- Extras: 9max (100bb geometry, 9max constructed sets) ---------------
+    # Early-position opens use the same 2.5bb sizing convention as BTN/CO.
+    "utg-vs-bb-9max": Pair(
+        "utg-vs-bb", GROUP_UTG_BB_9, "UTG opens, BB calls", "BB", "UTG",
+        _set9("bb-vs-utg"), "call", _set9("utg-rfi"), "raise", "srp", 55, 972,
+        table_prefix="9max", table_size="9max", table_max=9, extra=True,
+        name_suffix=" (9max)"),
+    "mp-vs-bb-9max": Pair(
+        "mp-vs-bb", GROUP_MP_BB_9, "MP opens, BB calls", "BB", "MP",
+        _set9("bb-vs-mp"), "call", _set9("mp-rfi"), "raise", "srp", 55, 972,
+        table_prefix="9max", table_size="9max", table_max=9, extra=True,
+        name_suffix=" (9max)"),
+    "btn-vs-bb-9max": Pair(
+        "btn-vs-bb", GROUP_BTN_BB_9, "BTN opens, BB calls (9max)",
+        "BB", "BTN",
+        _set9("bb-vs-btn"), "call", _set9("btn-rfi"), "raise", "srp", 55, 972,
+        table_prefix="9max", table_size="9max", table_max=9, extra=True,
+        name_suffix=" (9max)"),
+    "sb-vs-bb-9max": Pair(
+        "sb-vs-bb", GROUP_SB_BB_9, "SB opens, BB calls (9max)", "SB", "BB",
+        _set9("sb-rfi"), "raise", _set9("bb-vs-sb"), "call", "srp", 60, 972,
+        table_prefix="9max", table_size="9max", table_max=9, extra=True,
+        name_suffix=" (9max)"),
+    # --- Extras: 200bb (6max constructed sets, deeper stack) ----------------
+    # Same pots as 100bb (open/3-bet sizes are bb-denominated and do not
+    # scale); only the behind stack grows: SRP 972 -> 1972, and the 3-bet
+    # pot's behind stack is 2000 - 110 = 1890 by the 100bb arithmetic.
+    "btn-vs-bb-200bb": Pair(
+        "btn-vs-bb-200bb", GROUP_BTN_BB_200, "BTN opens, BB calls (200bb)",
+        "BB", "BTN",
+        _set("bb-vs-btn"), "call", _set("btn-rfi"), "raise", "srp", 55, 1972,
+        stack_bb=200, extra=True, name_suffix=" (200bb)"),
+    "co-vs-bb-200bb": Pair(
+        "co-vs-bb-200bb", GROUP_CO_BB_200, "CO opens, BB calls (200bb)",
+        "BB", "CO",
+        _set("bb-vs-co"), "call", _set("co-rfi"), "raise", "srp", 55, 1972,
+        stack_bb=200, extra=True, name_suffix=" (200bb)"),
+    "sb-vs-bb-200bb": Pair(
+        "sb-vs-bb-200bb", GROUP_SB_BB_200, "SB opens, BB calls (200bb)",
+        "SB", "BB",
+        _set("sb-rfi"), "raise", _set("bb-vs-sb"), "call", "srp", 60, 1972,
+        stack_bb=200, extra=True, name_suffix=" (200bb)"),
+    "btn-vs-bb-3bet-200bb": Pair(
+        "btn-vs-bb-3bet-200bb", GROUP_3BET_200,
+        "BTN opens, BB 3-bets, BTN calls (200bb)", "BB", "BTN",
+        _set("bb-vs-btn"), "three_bet", _set("btn-vs-bb-3bet"), "call",
+        "3bet", 220, 1890, ip_base=(_set("btn-rfi"), "raise"),
+        stack_bb=200, extra=True, name_suffix=" (200bb)"),
 }
+
+EXTRA_PAIR_KEYS = (
+    "utg-vs-bb-9max", "mp-vs-bb-9max", "btn-vs-bb-9max", "sb-vs-bb-9max",
+    "btn-vs-bb-200bb", "co-vs-bb-200bb", "sb-vs-bb-200bb",
+    "btn-vs-bb-3bet-200bb",
+)
+# Per extra pair: 10 seed-board turn/river roots — primary-line turns and
+# rivers plus deep-dive turns and rivers, over disjoint seed slices.
+EXTRA_ROOTS = (
+    ("turn", False, range(0, 4)),
+    ("turn", True, range(4, 6)),
+    ("river", False, range(6, 8)),
+    ("river", True, range(8, 10)),
+)
+EXTRA_FLOP_TEXTURES = 40
+EXTRA_COUNT = 400  # 8 pairs x (40 flops + 10 turn/river roots)
 
 
 def root_state(pair: Pair, street: str, deep: bool) -> tuple[int, int]:
@@ -320,15 +445,17 @@ def make_entry(data: RangeData, pair: Pair, street: str, flop: tuple,
         if ("flop", "turn", "river").index(s) >= ("flop", "turn", "river").index(street):
             menus[s] = dict(MENUS[s])
     prefix = "deep-dive-" if deep else ""
-    entry_id = (f"{prefix}6max-{pair.slug}-{_slug_cards(board)}-{street}")
+    entry_id = (f"{prefix}{pair.table_prefix}-{pair.slug}-"
+                f"{_slug_cards(board)}-{street}")
     tag = "SRP" if pair.pot_type == "srp" else "3BET"
-    return {
+    entry = {
         "id": entry_id,
         "spot_id": entry_id,
         "game": "nlhe",
-        "name": f"{pair.ip_pos} vs {pair.oop_pos} {tag} - {' '.join(board)}",
+        "name": (f"{pair.ip_pos} vs {pair.oop_pos} {tag} - "
+                 f"{' '.join(board)}{pair.name_suffix}"),
         "group": GROUP_DEEP if deep else pair.group,
-        "table_size": "6max",
+        "table_size": pair.table_size,
         "matchup": pair.matchup,
         "oop_position": pair.oop_pos,
         "ip_position": pair.ip_pos,
@@ -360,6 +487,74 @@ def make_entry(data: RangeData, pair: Pair, street: str, flop: tuple,
         "status": "ready",
         "status_reason": None,
     }
+    if pair.extra:
+        # Extras only: absence on the original entries means 100bb / 6max.
+        entry["stack_bb"] = pair.stack_bb
+        entry["table_max"] = pair.table_max
+    return entry
+
+
+def build_extras(data: RangeData) -> list[dict]:
+    """The 400 nlhe-deep9 extras, appended after the original entries:
+    per new pair, 40 spread textures at the flop plus 10 seed-board
+    turn/river roots (primary + deep-dive lines)."""
+    entries: list[dict] = []
+    textures = spread_textures(EXTRA_FLOP_TEXTURES)
+    for key in EXTRA_PAIR_KEYS:
+        pair = PAIRS[key]
+        for flop in textures:
+            entries.append(make_entry(data, pair, "flop", flop,
+                                      family_of(flop)))
+        for street, deep, seed_idx in EXTRA_ROOTS:
+            for i in seed_idx:
+                family, flop = SEEDS[i]
+                entries.append(make_entry(data, pair, street, flop, family,
+                                          deep=deep))
+    assert len(entries) == EXTRA_COUNT, len(entries)
+    return entries
+
+
+def build_priority(extras: list[dict]) -> dict:
+    """Recommended solve order for the extras: cheap turn/river roots,
+    3-bet flops and 9max SRP flops interleaved round-robin; then the
+    200bb SRP flops vs BB; the SB-vs-BB 200bb flops last (widest ranges
+    at the deepest stack — the heaviest trees in the extras)."""
+    turn_river = [e for e in extras if e["street"] in ("turn", "river")]
+    bet3 = [e for e in extras
+            if e["pot_type"] == "3bet" and e["street"] == "flop"]
+    nine = [e for e in extras
+            if e.get("table_max") == 9 and e["street"] == "flop"]
+    deep200 = [e for e in extras
+               if e.get("stack_bb") == 200 and e["pot_type"] == "srp"
+               and e["street"] == "flop" and e["oop_position"] != "SB"]
+    sb200 = [e for e in extras
+             if e.get("stack_bb") == 200 and e["pot_type"] == "srp"
+             and e["street"] == "flop" and e["oop_position"] == "SB"]
+    assert (len(turn_river) + len(bet3) + len(nine) + len(deep200)
+            + len(sb200)) == len(extras)
+    mixed: list[dict] = []
+    pools = [turn_river, bet3, nine]
+    idx = [0, 0, 0]
+    while len(mixed) < sum(len(p) for p in pools):
+        for k, pool in enumerate(pools):
+            if idx[k] < len(pool):
+                mixed.append(pool[idx[k]])
+                idx[k] += 1
+    ordered = mixed + deep200 + sb200
+    return {
+        "schema_version": 1,
+        "name": "NLHE priority extras (9max + 200bb) - recommended solve order",
+        "game": "nlhe",
+        "generated_by": "tools/build_nlhe_spot_catalog.py",
+        "source_catalog": "data/library/spot-catalog-nlhe.json",
+        "order_basis": (
+            "Turn/river roots, 3-bet flops and 9max SRP flops interleaved "
+            "round-robin (cheapest trees first, variety throughout); then "
+            "200bb SRP flops vs BB; SB-vs-BB 200bb flops last (widest "
+            "ranges at the deepest stack)."),
+        "count": len(ordered),
+        "spot_ids": [e["id"] for e in ordered],
+    }
 
 
 def build_catalog(data: RangeData) -> dict:
@@ -387,6 +582,7 @@ def build_catalog(data: RangeData) -> dict:
             for family, flop in SEEDS[13:]:
                 entries.append(make_entry(data, pair, street, flop, family,
                                           deep=True))
+    entries.extend(build_extras(data))
     ids = [e["id"] for e in entries]
     assert len(ids) == len(set(ids)), "duplicate catalog ids"
     catalog = {
@@ -485,6 +681,30 @@ def verify_catalog(catalog: dict, data: RangeData) -> dict:
     btn_flops = [e for e in entries
                  if e["group"] == GROUP_BTN_BB and e["street"] == "flop"]
     assert len(btn_flops) == 1755, len(btn_flops)
+    # Extras: exactly EXTRA_COUNT, all carrying stack_bb + table_max, and
+    # none of the original entries carrying them (absence = 100bb / 6max).
+    extras = [e for e in entries if "stack_bb" in e]
+    assert len(extras) == EXTRA_COUNT, len(extras)
+    assert all("table_max" in e for e in extras)
+    assert not any("table_max" in e for e in entries
+                   if "stack_bb" not in e)
+    assert extras == entries[len(entries) - EXTRA_COUNT:]
+    for e in extras:
+        pair = pair_by_matchup[e["matchup"]]
+        assert pair.extra, e["id"]
+        assert e["stack_bb"] == pair.stack_bb, e["id"]
+        assert e["table_max"] == pair.table_max, e["id"]
+        assert e["table_size"] == pair.table_size, e["id"]
+    # Priority file: exactly the extras' ids, SB-vs-BB 200bb flops last.
+    priority = json.loads(PRIORITY_OUT.read_text())
+    assert priority["count"] == EXTRA_COUNT
+    assert set(priority["spot_ids"]) == {e["id"] for e in extras}
+    assert len(priority["spot_ids"]) == EXTRA_COUNT
+    by_id = {e["id"]: e for e in extras}
+    for sid in priority["spot_ids"][-40:]:
+        e = by_id[sid]
+        assert (e["stack_bb"] == 200 and e["oop_position"] == "SB"
+                and e["street"] == "flop"), sid
     return {
         "entries": len(entries),
         "group_counts": dict(Counter(e["group"] for e in entries)),
@@ -505,9 +725,13 @@ def main(argv: list[str] | None = None) -> int:
     catalog = build_catalog(data)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
+    extras = catalog["entries"][len(catalog["entries"]) - EXTRA_COUNT:]
+    PRIORITY_OUT.write_text(
+        json.dumps(build_priority(extras), indent=2, ensure_ascii=False) + "\n")
     # Verify what we just wrote (schema + internal consistency).
     result = verify_catalog(json.loads(OUT.read_text()), data)
     print(f"Wrote {OUT} with {len(catalog['entries'])} entries")
+    print(f"Wrote {PRIORITY_OUT} with {EXTRA_COUNT} priority ids")
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0
 

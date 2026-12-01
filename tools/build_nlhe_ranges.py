@@ -774,6 +774,11 @@ def check(cfg: dict) -> dict:
         report[doc["id"]] = totals
         # Anchor checks (1pp) for anchored sets.
         slug = doc["id"].replace("constructed-nlhe-v1-6max-", "")
+        if not doc["id"].startswith("constructed-nlhe-v1-6max-"):
+            # Sets from sibling builders (e.g. the 9max builder) share
+            # this index; their anchors are checked by their own
+            # builder's --check.  The totals recomputed above suffice.
+            continue
         if doc["context"] == "rfi":
             anchor = cfg["anchors"]["rfi"][slug.replace("-rfi", "")]
             assert abs(totals["raise"] - anchor["raise_pct"]) <= 1.0, (doc["id"], totals)
