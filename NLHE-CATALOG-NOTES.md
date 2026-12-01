@@ -197,3 +197,10 @@ not available here.
    adjacent boundary classes between seeds. The seed is pinned in the
    config and recorded in the class table; re-rolls should be treated
    as a config change, not a refresh.
+
+## Coordinator gate record (2026-12-01, VPS, shipped nlhe-gen binary)
+- 8 contract smokes (15 iterations each, one per matchup + turn + river): ALL 8 solved their iterations — every range set parses, every tree builds, DCFR steps + final measurement run for all 6 matchups.
+- Extraction/split/meta verified end-to-end: BTN-vs-BB 3-bet flop (49/49 parts), BTN-vs-SB 3-bet flop (49/49), turn, river.
+- The 4 SRP flop smokes then failed at the WRITE with ENOSPC — environmental, not a defect: an SRP flop document at catalog width is ~10-19 GB of raw JSON (measured from extraction debris) and the VPS disk had ~11 GB free. The write path is the same code the 3-bet/turn/river smokes verified.
+- Tree memory at catalog width (crate banner, f32 / i16-compressed): BTN vs BB 3.90/1.99 GiB · CO vs BB 8.32/4.29 · SB vs BB 13.97/7.11 · BTN vs SB 9.04/4.64. Per-iteration on 2 vCPUs: ~5s (BTN) to ~43s (SB vs BB, the heavyweight).
+- Hard requirements carried into the PC runner package: >=30 GB free-space guard before each solve; extraction scratch deleted with each job (upload-verify-delete covers outputs only); brotli for NLHE parts recommended (stored size only — scratch is unchanged).
