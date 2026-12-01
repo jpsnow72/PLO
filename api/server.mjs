@@ -63,6 +63,15 @@
 // uploaded to the central library (DATA_DIR/runner-config.json, written
 // by runner-login.mjs). See README.md "Local runner queue".
 //
+// NLHE (issue #65): the queue also dispatches NLHE catalog entries to
+// the nlhe-gen batch generator (ENGINE_BIN/nlhe-gen — an internal tool,
+// reachable ONLY through catalog queue dispatch on a runner instance,
+// never through POST /api/solves; see NLHE-GEN-NOTES.md). The
+// generator's flop output is pre-split, so settle files it as-is (no
+// flop-split.mjs pass), and NLHE split parts are brotli-compressed at
+// upload time (uploader.mjs) so the stored wire format matches PLO
+// parts. See NLHE-API-NOTES.md.
+//
 // AUTH: every WRITE endpoint ([admin] above) requires an admin session
 // when ADMIN_PASSWORD_HASH is set (see auth.mjs and README.md). When it
 // is NOT set, auth is disabled and the writes are open — the server logs
@@ -122,6 +131,13 @@ const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN ?? '';
 // --- Local runner / catalog queue (RUN-1) ----------------------------------
 const CATALOG_PATH =
   process.env.CATALOG_PATH ?? path.resolve(HERE, '..', 'data', 'library', 'spot-catalog.json');
+// NLHE catalog (issue #65): loaded ALONGSIDE the primary catalog when a
+// readable one is present — NLHE_CATALOG_PATH when set, else the
+// conventional sibling spot-catalog-nlhe.json next to CATALOG_PATH. No
+// readable sibling = the historical single-catalog behaviour.
+const NLHE_CATALOG_PATH =
+  process.env.NLHE_CATALOG_PATH ??
+  path.join(path.dirname(CATALOG_PATH), 'spot-catalog-nlhe.json');
 const QUEUE_ENABLED = process.env.QUEUE_ENABLED === '1';
 const QUEUE_RANGE_MODE = process.env.QUEUE_RANGE_MODE ?? 'sample';
 const QUEUE_RANGE_SEED = process.env.QUEUE_RANGE_SEED ?? '';
@@ -247,7 +263,7 @@ function pumpJobs() {
 /**
  * Create a job record for an engine spot and schedule it. Shared by
  * POST /api/solves and the catalog queue worker. `meta` may carry
- * { name, oop_range_set, ip_range_set, spot_id, range_expansion }.
+ * { name, oop_range_set, ip_range_set, spot_id, range_expansion, game }.
  */
 async function submitJob(spot, meta = {}) {
   const job = {
@@ -278,6 +294,12 @@ async function submitJob(spot, meta = {}) {
     iterations: null,
     error: null,
   };
+  // NLHE marker (issue #65): set ONLY from the queue translation's
+  // meta — never from a submitted spot — so a direct POST /api/solves
+  // can never route a job to the NLHE generator (an internal batch
+  // tool; see NLHE-GEN-NOTES.md). PLO job records carry no game key
+  // and stay byte-for-byte as before.
+  if (meta.game === 'nlhe') job.game = 'nlhe';
   jobs.set(job.id, job);
   await writeJobFile(job);
   pendingJobs.push({ job, spot });
@@ -375,6 +397,47 @@ async function writeJobFile(job) {
 const PROGRESS_LINE_RE =
   /^PROGRESS iter=(\d+) expl_pct=(-?[0-9]+(?:\.[0-9]+)?) elapsed_s=(\d+)$/;
 
+/**
+ * The engine invocation for a job: binary, argv and kill timeout.
+ * Pure construction (no spawn, no I/O) so tests can pin it.
+ *
+ * PLO jobs invoke solve-flop / solve-turn / solve-river with the
+ * historical positional argv [spotPath, resultPath] (the .exe suffix
+ * on Windows is the #35 branch). NLHE jobs (issue #65) invoke the
+ * nlhe-gen batch generator with --input/--output. Both are killed at
+ * JOB_TIMEOUT_MS: that value is the operator's env lever (runner
+ * configs set it to 24h+ because flops run for hours), and no smaller
+ * cap is applied to NLHE jobs anywhere in the dispatch path.
+ */
+export function engineCommandFor({
+  game,
+  kind,
+  engineBin,
+  spotPath,
+  resultPath,
+  platform = process.platform,
+}) {
+  const exe = platform === 'win32' ? '.exe' : '';
+  if (game === 'nlhe') {
+    const binaryName = `nlhe-gen${exe}`;
+    return {
+      binaryName,
+      binary: path.join(engineBin, binaryName),
+      args: ['--input', spotPath, '--output', resultPath],
+      timeoutMs: JOB_TIMEOUT_MS,
+    };
+  }
+  const baseName =
+    kind === 'flop' ? 'solve-flop' : kind === 'turn' ? 'solve-turn' : 'solve-river';
+  const binaryName = `${baseName}${exe}`;
+  return {
+    binaryName,
+    binary: path.join(engineBin, binaryName),
+    args: [spotPath, resultPath],
+    timeoutMs: JOB_TIMEOUT_MS,
+  };
+}
+
 async function runJob(job, spot) {
   job.status = 'running';
   await writeJobFile(job);
@@ -383,13 +446,18 @@ async function runJob(job, spot) {
   const resultPath = path.join(dir, 'result.json');
   await fs.writeFile(spotPath, JSON.stringify(spot, null, 2));
 
-  const baseName =
-    job.kind === 'flop' ? 'solve-flop' : job.kind === 'turn' ? 'solve-turn' : 'solve-river';
   // Windows engine files carry the .exe extension (same branch as the
   // multiway-equity invocation below); without it every queue job on
-  // Windows failed with "Engine binary not found" (#35).
-  const binaryName = process.platform === 'win32' ? `${baseName}.exe` : baseName;
-  const binary = path.join(ENGINE_BIN, binaryName);
+  // Windows failed with "Engine binary not found" (#35). NLHE jobs
+  // invoke nlhe-gen with --input/--output instead (issue #65).
+  const command = engineCommandFor({
+    game: job.game === 'nlhe' ? 'nlhe' : 'plo',
+    kind: job.kind,
+    engineBin: ENGINE_BIN,
+    spotPath,
+    resultPath,
+  });
+  const binary = command.binary;
   try {
     await fs.access(binary);
   } catch {
@@ -408,7 +476,7 @@ async function runJob(job, spot) {
   const engineLog = createWriteStream(path.join(dir, 'engine.log'), { flags: 'a' });
   engineLog.on('error', () => undefined);
   const code = await new Promise((resolve) => {
-    const child = spawn(binary, [spotPath, resultPath], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(binary, command.args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let stderr = '';
     let lineBuffer = '';
     child.stderr.on('data', (chunk) => {
@@ -436,7 +504,7 @@ async function runJob(job, spot) {
     });
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
-    }, JOB_TIMEOUT_MS);
+    }, command.timeoutMs);
     child.on('error', () => {
       clearTimeout(timer);
       resolve(-1);
@@ -470,7 +538,12 @@ async function runJob(job, spot) {
     // the historical whole-file path below, unchanged.
     const isFlopJob =
       job.kind === 'flop' || (job.kind == null && spot?.street === 'flop');
-    if (isFlopJob) {
+    if (job.game === 'nlhe') {
+      // NLHE settle (issue #65): the generator's output is PRE-SPLIT —
+      // it is filed as-is by settleNlheJob and never passes through
+      // flop-split.mjs.
+      await settleNlheJob(job, dir, resultPath);
+    } else if (isFlopJob) {
       await fs.mkdir(LIBRARY_DIR, { recursive: true });
       const info = await splitFlopResult(resultPath, LIBRARY_DIR, job.id);
       job.nash_distance_pct = info.nash_distance_pct;
@@ -573,6 +646,127 @@ async function runJob(job, spot) {
   await writeJobFile(job);
 }
 
+/**
+ * Settle a finished NLHE job (issue #65). The nlhe-gen generator's
+ * output is PRE-SPLIT, so nothing here runs flop-split.mjs:
+ *
+ * - Flop starts: the result file is the header doc; one plain
+ *   `<stem>.turn-<Card>.json` part per turn card and the adapter's
+ *   `<stem>.meta.json` sidecar sit beside it in the job dir. Header +
+ *   parts are copied into the library under the job id (parts keep
+ *   their plain .json stored form locally — brotli happens at upload
+ *   time, see uploader.mjs), the sidecar becomes the entry meta, and
+ *   the transient job-dir outputs are removed, as PLO flops remove
+ *   their raw result. The split upload path reads from the library.
+ * - Turn/river starts: one whole document. It is published like a PLO
+ *   whole doc and result.json STAYS in the job dir, because the
+ *   whole-file upload path reads it from there.
+ *
+ * The adapter sidecar is authoritative for the entry meta: it mirrors
+ * the settle shape and already carries game: "nlhe", the exact solved
+ * range strings, coverages, the target and the split fields. The
+ * sidecar's own id is the catalog spot id; the library meta is re-keyed
+ * to the job id (spot_id keeps the catalog id), exactly as PLO job
+ * entries are keyed. A missing/unreadable sidecar, a sidecar that does
+ * not identify as NLHE, or a part set that disagrees with the header's
+ * declared turn cards throws — the caller marks the job errored rather
+ * than filing a broken entry.
+ */
+async function settleNlheJob(job, dir, resultPath) {
+  const stem = resultPath.replace(/\.json$/, '');
+  const stemBase = path.basename(stem);
+  const sidecarPath = `${stem}.meta.json`;
+  let sidecar;
+  try {
+    sidecar = JSON.parse(await fs.readFile(sidecarPath, 'utf8'));
+  } catch {
+    throw new Error('nlhe-gen meta sidecar is missing or unreadable');
+  }
+  if (!sidecar || typeof sidecar !== 'object' || Array.isArray(sidecar) || sidecar.game !== 'nlhe') {
+    throw new Error('nlhe-gen meta sidecar does not carry game "nlhe"');
+  }
+  const header = JSON.parse(await fs.readFile(resultPath, 'utf8'));
+  const declaredCards =
+    header?.split && Array.isArray(header.split.turn_cards) ? header.split.turn_cards : null;
+
+  job.nash_distance_pct =
+    typeof sidecar.nash_distance_pct === 'number' ? sidecar.nash_distance_pct : null;
+  job.iterations = typeof sidecar.iterations === 'number' ? sidecar.iterations : null;
+  job.status = 'done';
+  job.finished_at = typeof sidecar.finished_at === 'string' ? sidecar.finished_at : nowIso();
+
+  const meta = {
+    ...sidecar,
+    id: job.id,
+    name:
+      typeof sidecar.name === 'string' && sidecar.name.length > 0 ? sidecar.name : job.name,
+    kind: job.kind,
+    street: job.kind,
+    board: typeof sidecar.board === 'string' ? sidecar.board : job.board,
+    oop_range_set: sidecar.oop_range_set ?? job.oop_range_set ?? null,
+    ip_range_set: sidecar.ip_range_set ?? job.ip_range_set ?? null,
+    spot_id: sidecar.spot_id ?? job.spot_id ?? null,
+    game: 'nlhe',
+  };
+
+  await fs.mkdir(LIBRARY_DIR, { recursive: true });
+  if (declaredCards) {
+    // Split flop: the part files on disk must match the header's
+    // declared turn cards exactly — the header is written from the
+    // same extraction, so a mismatch either way means a corrupt run.
+    const partRe = new RegExp(`^${escapeRegExp(stemBase)}\\.turn-([A-Za-z0-9]{2,3})\\.json$`);
+    const partFiles = [];
+    for (const f of await fs.readdir(dir)) {
+      const m = partRe.exec(f);
+      if (m) partFiles.push({ file: f, card: m[1] });
+    }
+    const storedCards = partFiles.map((p) => p.card);
+    const missing = declaredCards.filter((c) => !storedCards.includes(c));
+    const undeclared = storedCards.filter((c) => !declaredCards.includes(c));
+    if (missing.length > 0 || undeclared.length > 0) {
+      throw new Error(
+        `nlhe-gen parts disagree with the header's split declaration ` +
+          `(missing: ${missing.join(', ') || 'none'}; undeclared: ${undeclared.join(', ') || 'none'})`,
+      );
+    }
+    await fs.copyFile(resultPath, path.join(LIBRARY_DIR, `${job.id}.json`));
+    for (const p of partFiles) {
+      await fs.copyFile(
+        path.join(dir, p.file),
+        path.join(LIBRARY_DIR, partFileName(job.id, p.card, 'identity')),
+      );
+    }
+    meta.split = true;
+    meta.split_parts_present = storedCards.length;
+    await fs.writeFile(
+      path.join(LIBRARY_DIR, `${job.id}.meta.json`),
+      JSON.stringify(meta, null, 2),
+    );
+    await fs.rm(resultPath, { force: true });
+    for (const p of partFiles) await fs.rm(path.join(dir, p.file), { force: true });
+    await fs.rm(sidecarPath, { force: true });
+    // Off-load payloads to R2 when configured (issue #58); the meta
+    // sidecar stays on disk, and so does any payload whose upload
+    // fails.
+    await storePayloadToR2(`${job.id}.json`);
+    for (const card of storedCards) {
+      await storePayloadToR2(partFileName(job.id, card, 'identity'));
+    }
+  } else {
+    // Whole document (turn/river start). The header is the sole split
+    // authority: a whole doc files as a non-split entry even if a
+    // stray sidecar claimed otherwise.
+    delete meta.split;
+    delete meta.split_parts_present;
+    await fs.copyFile(resultPath, path.join(LIBRARY_DIR, `${job.id}.json`));
+    await fs.writeFile(
+      path.join(LIBRARY_DIR, `${job.id}.meta.json`),
+      JSON.stringify(meta, null, 2),
+    );
+    await storePayloadToR2(`${job.id}.json`);
+  }
+}
+
 function publicJob(job) {
   const { stderr_tail, ...rest } = job;
   return rest;
@@ -633,6 +827,9 @@ async function listLibrary() {
           id,
           name: meta.name ?? `Solve · ${meta.board ?? id}`,
           kind: meta.kind ?? meta.street ?? kindForBoard(meta.board) ?? 'river',
+          // Game (issue #65): from the sidecar; PLO sidecars carry no
+          // game key and default to "plo".
+          game: meta.game === 'nlhe' ? 'nlhe' : 'plo',
           board: meta.board ?? '',
           oop_range_set: meta.oop_range_set ?? null,
           ip_range_set: meta.ip_range_set ?? null,
@@ -679,6 +876,10 @@ async function listLibrary() {
         id,
         name: meta.name ?? `Solve · ${result.board ?? id}`,
         kind: meta.kind ?? meta.street ?? kindForBoard(result.board) ?? 'river',
+        // Game (issue #65): the document's own marker (NLHE documents
+        // carry "game": "nlhe" as their first field; PLO documents
+        // carry none and default to "plo").
+        game: result?.game === 'nlhe' ? 'nlhe' : 'plo',
         board: result.board ?? '',
         oop_range_set: meta.oop_range_set ?? null,
         ip_range_set: meta.ip_range_set ?? null,
@@ -1324,6 +1525,30 @@ async function loadCatalog() {
   if (!parsed || !Array.isArray(parsed.entries)) {
     throw new HttpError(500, 'Spot catalog is malformed (no entries array)');
   }
+  // NLHE entries ride along (issue #65): when a readable NLHE catalog
+  // exists (NLHE_CATALOG_PATH, defaulting to the spot-catalog-nlhe.json
+  // sibling of CATALOG_PATH), its entries are appended, deduplicated
+  // by id with the primary catalog winning. A missing or malformed
+  // sibling is NOT an error — most deployments serve one game — and
+  // when CATALOG_PATH already IS the NLHE catalog there is nothing to
+  // merge. Queue validation, the catalog route and entry lookup all
+  // read through this one merged view.
+  if (path.resolve(NLHE_CATALOG_PATH) !== path.resolve(CATALOG_PATH)) {
+    try {
+      const nlhe = JSON.parse(await fs.readFile(NLHE_CATALOG_PATH, 'utf8'));
+      if (nlhe && Array.isArray(nlhe.entries)) {
+        const known = new Set(parsed.entries.map((entry) => entry && entry.id));
+        const extra = nlhe.entries.filter(
+          (entry) => entry && typeof entry.id === 'string' && !known.has(entry.id),
+        );
+        if (extra.length > 0) {
+          parsed = { ...parsed, entries: [...parsed.entries, ...extra] };
+        }
+      }
+    } catch {
+      // No readable NLHE sibling — single-catalog behaviour.
+    }
+  }
   catalogCache = parsed;
   return parsed;
 }
@@ -1560,6 +1785,56 @@ async function translateCatalogEntry(entry) {
   };
 }
 
+/**
+ * Translate one NLHE catalog entry into an adapter spot + job
+ * metadata (issue #65). Unlike a PLO entry — whose ranges live in
+ * preflop sets and are expanded by translateCatalogEntry — an NLHE
+ * entry IS a complete nlhe-gen spot document (see NLHE-GEN-NOTES.md):
+ * the exact range strings, starting pot / effective stack and the
+ * per-street bet-size menus are already on the entry, so translation
+ * is validation + pass-through, never expansion. The entry object is
+ * written to the job's spot.json verbatim (the generator ignores
+ * unknown fields), which keeps the catalog the single source of the
+ * solve definition.
+ *
+ * - status must be "ready" (the same 422 contract as PLO entries).
+ * - the accuracy target is the entry's own target_exploitability_pct,
+ *   validated by the same (0, 5] rule as PLO overrides
+ *   (catalogTargetPct), with the tier fallback when absent; the
+ *   validated value is written back onto the spot explicitly.
+ * - max_iterations is the entry's own; QUEUE_SMOKE_MAX_ITERATIONS,
+ *   when set, caps it — the same operator smoke lever as PLO jobs.
+ * - the job meta carries game: "nlhe", the ONLY source of a job's
+ *   game marker (see submitJob), which is what routes the job to
+ *   nlhe-gen in runJob.
+ */
+export function translateNlheCatalogEntry(entry) {
+  if (entry.status !== 'ready') {
+    throw new HttpError(
+      422,
+      `Catalog spot "${entry.id}" is not ready (status "${entry.status}"` +
+        (entry.status_reason ? `: ${entry.status_reason}` : '') +
+        ')',
+    );
+  }
+  const target = catalogTargetPct(entry);
+  const spot = { ...entry, target_exploitability_pct: target };
+  if (QUEUE_SMOKE_MAX_ITERATIONS !== null) {
+    spot.max_iterations = QUEUE_SMOKE_MAX_ITERATIONS;
+  }
+  return {
+    spot,
+    meta: {
+      name: `Catalog · ${entry.id}`,
+      oop_range_set: entry.oop_range_set ?? entry.oop_set ?? null,
+      ip_range_set: entry.ip_range_set ?? entry.ip_set ?? null,
+      spot_id: entry.id,
+      range_expansion: null,
+      game: 'nlhe',
+    },
+  };
+}
+
 // --- Upload -----------------------------------------------------------------
 
 /**
@@ -1726,7 +2001,10 @@ async function queueTick() {
           continue;
         }
         try {
-          const { spot, meta } = await translateCatalogEntry(entry);
+          const { spot, meta } =
+            entry.game === 'nlhe'
+              ? translateNlheCatalogEntry(entry)
+              : await translateCatalogEntry(entry);
           const job = await submitJob(spot, meta);
           item.state = 'running';
           item.job_id = job.id;
@@ -2464,6 +2742,11 @@ const server = http.createServer(async (req, res) => {
           ...(isSplitResult
             ? { split: true, split_parts_present: storedParts.length }
             : {}),
+          // NLHE entries (issue #65) record their game — from the
+          // result document's own marker or the catalog spot's. PLO
+          // metas stay byte-for-byte as before (no game key;
+          // listLibrary defaults an absent game to "plo").
+          ...(result.game === 'nlhe' || spot.game === 'nlhe' ? { game: 'nlhe' } : {}),
         };
         await fs.writeFile(path.join(LIBRARY_DIR, `${spot.id}.json`), docText);
         await fs.writeFile(metaPath, JSON.stringify(meta, null, 2));

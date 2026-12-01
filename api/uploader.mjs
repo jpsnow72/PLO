@@ -22,7 +22,11 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
+import zlib from 'node:zlib';
 import { SESSION_COOKIE } from './auth.mjs';
+
+const brotliCompress = promisify(zlib.brotliCompress);
 
 export const RUNNER_CONFIG_NAME = 'runner-config.json';
 
@@ -118,6 +122,15 @@ export async function attemptUpload({ config, spot, result }) {
 // POST (central stores it like any solve doc; its "split" marker tells
 // central not to expect subtrees in it), then each part through
 // PUT /api/solves/<spot.id>/parts/<card> with the stored bytes as-is.
+//
+// NLHE split entries (issue #65) are the one exception to "as-is": the
+// nlhe-gen generator emits plain .json parts and they stay plain in
+// the local library, but on upload they are brotli-compressed (q5,
+// matching the PLO splitter) so the wire/storage format on central is
+// identical to PLO parts (.json.br) and the existing turn serve path
+// (stream + decompress) works unchanged. The local meta's
+// game: "nlhe" is what marks an entry for this treatment; PLO parts —
+// compressed or fixture-plain — are always sent exactly as stored.
 // Central answers each PUT with the list of parts it now holds; that
 // list is recorded in the local meta as split_uploaded_parts, so every
 // later attempt sends only the parts central has not acknowledged
@@ -189,6 +202,16 @@ export async function attemptSplitUpload({ config, spot, libraryDir, localId }) 
   const sent = [];
   for (const part of localParts) {
     if (acknowledged.includes(part.card)) continue;
+    // NLHE parts are compressed here, at the wire boundary (issue
+    // #65); every other part keeps its stored bytes and encoding.
+    let partBody = await fs.readFile(part.file);
+    let partEncoding = part.encoding;
+    if (partEncoding === 'identity' && meta?.game === 'nlhe') {
+      partBody = await brotliCompress(partBody, {
+        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
+      });
+      partEncoding = 'brotli';
+    }
     let response;
     try {
       response = await fetch(
@@ -197,10 +220,10 @@ export async function attemptSplitUpload({ config, spot, libraryDir, localId }) 
           method: 'PUT',
           headers: {
             'Content-Type': 'application/octet-stream',
-            'x-part-encoding': part.encoding,
+            'x-part-encoding': partEncoding,
             Cookie: `${SESSION_COOKIE}=${config.session_cookie}`,
           },
-          body: await fs.readFile(part.file),
+          body: partBody,
         },
       );
     } catch (err) {

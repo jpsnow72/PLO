@@ -124,6 +124,7 @@ const ITEM_KEYS = [
   'board',
   'effective_stack',
   'finished_at',
+  'game',
   'id',
   'ip_range_set',
   'iterations',
@@ -167,6 +168,8 @@ test('GET /api/library lists from the meta sidecar and keeps the doc fallback', 
   assert.deepEqual(Object.keys(good).sort(), ITEM_KEYS);
   assert.equal(good.name, metaGood.name);
   assert.equal(good.kind, 'flop');
+  // No game key in the sidecar: defaults to "plo" (issue #65).
+  assert.equal(good.game, 'plo');
   assert.equal(good.board, 'As Kd 7c');
   assert.equal(good.oop_range_set, 'constructed-v1-6max-bb-vs-btn');
   assert.equal(good.ip_range_set, 'constructed-v1-6max-btn-rfi');
@@ -186,6 +189,8 @@ test('GET /api/library lists from the meta sidecar and keeps the doc fallback', 
   assert.deepEqual(Object.keys(docOnly).sort(), ITEM_KEYS);
   assert.equal(docOnly.name, 'Solve · Qs Jd Tc');
   assert.equal(docOnly.kind, 'flop');
+  // No game field in the document either: defaults to "plo" (#65).
+  assert.equal(docOnly.game, 'plo');
   assert.equal(docOnly.board, 'Qs Jd Tc');
   assert.equal(docOnly.oop_range_set, null);
   assert.equal(docOnly.ip_range_set, null);
