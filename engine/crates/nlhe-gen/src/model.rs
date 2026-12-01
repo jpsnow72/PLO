@@ -250,14 +250,15 @@ mod tests {
         // pot), BR EVs 30.1 / 25.5. The crate hands us the bias-subtracted
         // pair (subtract 27.5 from every absolute EV).
         let report = expl_report([30.1 - 27.5, 25.5 - 27.5], [29.8 - 27.5, 25.2 - 27.5], 55.0);
-        assert!((report.oop_strategy_ev - 29.8).abs() < 1e-9);
-        assert!((report.ip_strategy_ev - 25.2).abs() < 1e-9);
-        assert!((report.oop_br_ev - 30.1).abs() < 1e-9);
-        assert!((report.oop_exploitability_chips - 0.3).abs() < 1e-9);
-        assert!((report.ip_exploitability_chips - 0.3).abs() < 1e-9);
-        assert!((report.nash_distance_chips - 0.6).abs() < 1e-9);
-        assert!((report.mean_exploitability_chips - 0.3).abs() < 1e-9);
-        assert!((report.nash_distance_pct - 100.0 * 0.6 / 55.0).abs() < 1e-9);
+        assert!((report.oop_strategy_ev - 29.8).abs() < 1e-6);
+        assert!((report.ip_strategy_ev - 25.2).abs() < 1e-6);
+        assert!((report.oop_br_ev - 30.1).abs() < 1e-6);
+        // Derived quantities are differences of f32-recovered values: tolerance is a few f32 ulps at this magnitude (1 ulp at 30 = 1.9e-6); still ~500x tighter than the 0.5% working target.
+        assert!((report.oop_exploitability_chips - 0.3).abs() < 1e-5);
+        assert!((report.ip_exploitability_chips - 0.3).abs() < 1e-5);
+        assert!((report.nash_distance_chips - 0.6).abs() < 1e-5);
+        assert!((report.mean_exploitability_chips - 0.3).abs() < 1e-5);
+        assert!((report.nash_distance_pct - 100.0 * 0.6 / 55.0).abs() < 1e-5);
     }
 
     #[test]

@@ -39,7 +39,7 @@
   "ip_range": "22+,A2s+,A9o+,K9s+,KTo+,Q9s+,QTo+,J9s+,JTo,T8s+,97s+,86s+,75s+,64s+,54s",
   "ip_range_set": "btn-vs-bb-srp",
   "max_iterations": 100000,
-  "name": "BTN vs BB SRP \u00b7 As Kd 7c",
+  "name": "BTN vs BB SRP - As Kd 7c",
   "oop_range": "66+,A8s+,A5s-A4s,AJo+,K9s+,KQo,QTs+,JTs,96s+,85s+,75s+,65s,54s",
   "oop_range_set": "btn-vs-bb-srp",
   "starting_pot": 55,
