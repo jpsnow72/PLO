@@ -1,0 +1,884 @@
+{
+  "schema_version": 1,
+  "id": "constructed-nlhe-v1-6max-btn-vs-bb-3bet",
+  "game": "nlhe",
+  "constructed": true,
+  "label": "CONSTRUCTED",
+  "table_size": "6max",
+  "position": "BTN",
+  "context": "vs_three_bet",
+  "stack_bb": 100,
+  "rake": "none",
+  "rake_note": "Constructed ranges: no rake modelled in construction (rake-free equities and targets as construction assumptions). Anchors are rake-free published totals.",
+  "notes": "CONSTRUCTED range (method constructed-equity-nlhe-v1) - built by tools/build_nlhe_ranges.py from exact card features and seeded Monte Carlo equities fitted to config targets; NOT solver output, NOT GTO. Frequencies are CONDITIONAL on BTN having opened. Targets (call 38.0% of opens, 4-bet 17.0% of opens) are internal construction parameters. Target kind: no-anchor (no published totals anchor; method disclosed, never presented as externally validated).",
+  "provenance": {
+    "method": "constructed-equity-nlhe-v1",
+    "tool": "tools/build_nlhe_ranges.py",
+    "tool_version": "1.0.0",
+    "config_version": "ranges-config-nlhe-v1",
+    "config_hash": "fnv1a64:26951bb44cad66e4",
+    "sources": [
+      {
+        "licence": "Aggregate totals cited as cross-check anchors only; no chart, range, or dataset transcribed into any set.",
+        "name": "Standard published 6max NLHE solver-derived preflop totals (GTO Wizard / PioSOLVER-style rake-free charts, as summarised across training material)",
+        "retrieved": "2026-12-01"
+      }
+    ]
+  },
+  "totals_pct_of_all_combos": {
+    "four_bet": 7.48,
+    "call": 16.72,
+    "fold": 75.8
+  },
+  "range_strings": {
+    "four_bet": "77,88,99,AA,AJs,AKo,AKs,AQs,ATs,JJ,JTs,KJs,KK,KQs,QJs,QQ,QTs,TT,KTs:0.7962",
+    "call": "33,44,55,65s,66,76s,86s,87s,97s,98s,A2s,A3s,A4s,A5s,A6s,A7s,A8s,A9s,AJo,AQo,ATo,J7s,J8s,J9s,JTo,K5s,K6s,K7s,K8s,K9s,KJo,KQo,Q8s,Q9s,QJo,T7s,T8s,T9s,QTo:0.4077,KTs:0.2038"
+  },
+  "hands": {
+    "22": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "32o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "32s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "33": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "42o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "42s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "43o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "43s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "44": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "52o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "52s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "53o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "53s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "54o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "54s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "55": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "62o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "62s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "63o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "63s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "64o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "64s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "65o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "65s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "66": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "72o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "72s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "73o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "73s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "74o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "74s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "75o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "75s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "76o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "76s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "77": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "82o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "82s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "83o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "83s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "84o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "84s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "85o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "85s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "86o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "86s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "87o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "87s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "88": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "92o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "92s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "93o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "93s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "94o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "94s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "95o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "95s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "96o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "96s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "97o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "97s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "98o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "98s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "99": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "A2o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "A2s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "A3o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "A3s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "A4o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "A4s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "A5o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "A5s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "A6o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "A6s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "A7o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "A7s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "A8o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "A8s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "A9o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "A9s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "AA": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "AJo": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "AJs": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "AKo": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "AKs": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "AQo": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "AQs": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "ATo": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "ATs": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "J2o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J2s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J3o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J3s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J4o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J4s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J5o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J5s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J6o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J6s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J7o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J7s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "J8o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J8s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "J9o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "J9s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "JJ": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "JTo": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "JTs": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "K2o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K2s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K3o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K3s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K4o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K4s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K5o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K5s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "K6o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K6s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "K7o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K7s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "K8o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K8s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "K9o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "K9s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "KJo": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "KJs": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "KK": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "KQo": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "KQs": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "KTo": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "KTs": {
+      "four_bet": 0.7962,
+      "call": 0.2038,
+      "fold": 0.0
+    },
+    "Q2o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q2s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q3o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q3s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q4o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q4s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q5o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q5s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q6o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q6s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q7o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q7s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q8o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q8s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "Q9o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "Q9s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "QJo": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "QJs": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "QQ": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "QTo": {
+      "four_bet": 0.0,
+      "call": 0.407667,
+      "fold": 0.592333
+    },
+    "QTs": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    },
+    "T2o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T2s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T3o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T3s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T4o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T4s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T5o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T5s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T6o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T6s": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T7o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T7s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "T8o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T8s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "T9o": {
+      "four_bet": 0.0,
+      "call": 0.0,
+      "fold": 1.0
+    },
+    "T9s": {
+      "four_bet": 0.0,
+      "call": 1.0,
+      "fold": 0.0
+    },
+    "TT": {
+      "four_bet": 1.0,
+      "call": 0.0,
+      "fold": 0.0
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "_comment": "ranges-config-nlhe-v1 - every tunable of the constructed-equity-nlhe-v1 NLHE preflop range builder (tools/build_nlhe_ranges.py). All target frequencies below are CONSTRUCTION ASSUMPTIONS adopted for range construction, cross-checked at the totals level against standard published 6max solver-derived frequencies (see anchors). They are NOT solved values and the emitted ranges are labelled CONSTRUCTED, never GTO. No published chart is transcribed: only totals-level frequencies are used as anchors, exactly the PLO v1 hybrid rule.",
+  "anchors": {
+    "_comment": "Totals-level cross-check anchors: standard published 6max NLHE solver-derived frequencies (rake-free charts of the kind published by GTO Wizard / PioSOLVER range packs and summarised in training material), used ONLY as totals anchors. kind=anchor means the set is fitted to this total; achieved totals are recomputed from the emitted hands by --check and must land within 1pp. Continuation (vs 3-bet) targets have no published totals anchor and are tagged no-anchor, following the PLO v1.1 honesty rule: they are internal construction parameters and must never be presented as externally validated.",
+    "continuations": {
+      "btn-vs-bb-3bet": {
+        "call_pct_of_open": 38.0,
+        "four_bet_pct_of_open": 17.0,
+        "kind": "no-anchor"
+      },
+      "btn-vs-sb-3bet": {
+        "call_pct_of_open": 35.0,
+        "four_bet_pct_of_open": 16.0,
+        "kind": "no-anchor"
+      }
+    },
+    "defense": {
+      "bb-vs-btn": {
+        "call_pct": 31.0,
+        "kind": "anchor",
+        "three_bet_pct": 13.0
+      },
+      "bb-vs-co": {
+        "call_pct": 22.0,
+        "kind": "anchor",
+        "three_bet_pct": 10.0
+      },
+      "bb-vs-sb": {
+        "call_pct": 44.0,
+        "kind": "anchor",
+        "three_bet_pct": 15.0
+      },
+      "sb-vs-btn": {
+        "call_pct": 8.0,
+        "kind": "anchor",
+        "three_bet_pct": 11.0
+      }
+    },
+    "rfi": {
+      "btn": {
+        "kind": "anchor",
+        "raise_pct": 44.0
+      },
+      "co": {
+        "kind": "anchor",
+        "raise_pct": 27.0
+      },
+      "sb": {
+        "kind": "anchor",
+        "note": "Raise-or-fold model (no SB limp range), the same modelling choice as PLO v1.",
+        "raise_pct": 40.0
+      }
+    }
+  },
+  "call_equity_floor": {
+    "_comment": "Classes below this discounted-equity floor are excluded from call slices; the floor relaxes in 0.02 steps only if the call target would otherwise be unreachable (PLO v1 construction fallback).",
+    "floor": 0.3,
+    "relax_step": 0.02
+  },
+  "features": {
+    "_comment": "Component definitions (all in [0,1]). pair: 0 for non-pairs; for a pair of rank value v (2..14): 0.5 + 0.5*(v/14). suitedness: suited 1.0, offsuit 0.25; pairs take the neutral midpoint 0.5 for BOTH suitedness and connectedness (in PLO a pair class still carried suit/run structure from its other two cards, so the v1 blend never zeroed both slots; zeroing them for a 2-card hand buried low pairs below trash suited connectors - observed in pass 1: 22 folded on BTN while 32s raised). connectedness (non-pairs): by rank gap g between the two distinct ranks, ace counted low as well as high and the smaller distance used: g=1 -> 1.0, g=2 -> 0.8, g=3 -> 0.6, g=4 -> 0.4, g>=5 -> 0.15. high_card: 0.6*(top/14) + 0.4*((top+second)/28), identical to PLO v1.",
+    "suitedness_offsuit": 0.25,
+    "suitedness_suited": 1.0
+  },
+  "mc": {
+    "_comment": "Seeded Monte Carlo equity passes (numpy Generator, PCG64). Exact enumeration of preflop equity vs a range is ~1e11+ showdown evaluations per class and is not feasible; sampling mirrors the PLO v1 implementation, which also used seeded Monte Carlo equities with exact card features. Sample counts and the seed are recorded in the emitted class table.",
+    "samples_vs_opener": 10000,
+    "samples_vs_random": 25000,
+    "samples_vs_reference": 15000,
+    "samples_vs_three_bettor": 10000
+  },
+  "method": "constructed-equity-nlhe-v1",
+  "realisation": {
+    "_comment": "Call-slice ranking discounts equity vs the opener by a postflop realisation factor, as in PLO v1 (0.92 in position, 0.84 out of position, by postflop acting order).",
+    "in_position": 0.92,
+    "out_of_position": 0.84
+  },
+  "reference_range": {
+    "_comment": "The reference range for the second equity pass is the top fraction of classes by equity vs random, as in PLO v1 (top 25%).",
+    "top_fraction_of_classes": 0.25
+  },
+  "score_weights": {
+    "_comment": "Identical weights to PLO constructed-equity-v1. For response sets, equity vs the relevant opposing range takes the eq_reference slot.",
+    "connectedness": 0.1,
+    "eq_random": 0.35,
+    "eq_reference": 0.25,
+    "high_card": 0.08,
+    "pair": 0.12,
+    "suitedness": 0.1
+  },
+  "seed": 20261201,
+  "selection": {
+    "_comment": "Selection mirrors PLO v1: classes ranked by score (ties by class label), taken from the top until the target combo mass is reached; a linear ramp over +/- ramp_pp of cumulative mass around the target gives boundary classes fractional frequencies; a deterministic residual correction then matches the achieved total to the target.",
+    "ramp_pp": 1.0
+  },
+  "sources": [
+    {
+      "licence": "Aggregate totals cited as cross-check anchors only; no chart, range, or dataset transcribed into any set.",
+      "name": "Standard published 6max NLHE solver-derived preflop totals (GTO Wizard / PioSOLVER-style rake-free charts, as summarised across training material)",
+      "retrieved": "2026-12-01"
+    }
+  ],
+  "version": "ranges-config-nlhe-v1"
+}

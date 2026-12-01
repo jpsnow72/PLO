@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "game": "nlhe",
+  "rangesets": [
+    {
+      "id": "constructed-nlhe-v1-6max-btn-rfi",
+      "path": "sets/constructed-nlhe-v1-6max-btn-rfi.json",
+      "game": "nlhe",
+      "table_size": "6max",
+      "position": "BTN",
+      "context": "rfi",
+      "stack_bb": 100,
+      "rake": "none",
+      "constructed": true,
+      "label": "CONSTRUCTED",
+      "provenance": {
+        "method": "constructed-equity-nlhe-v1",
+        "config_version": "ranges-config-nlhe-v1",
+        "config_hash": "fnv1a64:26951bb44cad66e4"
+      }
+    },
+    {
+      "id": "constructed-nlhe-v1-6max-co-rfi",
+      "path": "sets/constructed-nlhe-v1-6max-co-rfi.json",
+      "game": "nlhe",
+      "table_size": "6max",
+      "position": "CO",
+      "context": "rfi",
+      "stack_bb": 100,
+      "rake": "none",
+      "constructed": true,
+      "label": "CONSTRUCTED",
+      "provenance": {
+        "method": "constructed-equity-nlhe-v1",
+        "config_version": "ranges-config-nlhe-v1",
+        "config_hash": "fnv1a64:26951bb44cad66e4"
+      }
+    },
+    {
+      "id": "constructed-nlhe-v1-6max-sb-rfi",
+      "path": "sets/constructed-nlhe-v1-6max-sb-rfi.json",
+      "game": "nlhe",
+      "table_size": "6max",
+      "position": "SB",
+      "context": "rfi",
+      "stack_bb": 100,
+      "rake": "none",
+      "constructed": true,
+      "label": "CONSTRUCTED",
+      "provenance": {
+        "method": "constructed-equity-nlhe-v1",
+        "config_version": "ranges-config-nlhe-v1",
+        "config_hash": "fnv1a64:26951bb44cad66e4"
+      }
+    },
+    {
+      "id": "constructed-nlhe-v1-6max-bb-vs-btn",
+      "path": "sets/constructed-nlhe-v1-6max-bb-vs-btn.json",
+      "game": "nlhe",
+      "table_size": "6max",
+      "position": "BB",
+      "context": "vs_rfi",
+      "stack_bb": 100,
+      "rake": "none",
+      "constructed": true,
+      "label": "CONSTRUCTED",
+      "provenance": {
+        "method": "constructed-equity-nlhe-v1",
+        "config_version": "ranges-config-nlhe-v1",
+        "config_hash": "fnv1a64:26951bb44cad66e4"
+      }
+    },
+    {
+      "id": "constructed-nlhe-v1-6max-bb-vs-co",
+      "path": "sets/constructed-nlhe-v1-6max-bb-vs-co.json",
+      "game": "nlhe",
+      "table_size": "6max",
+      "position": "BB",
+      "context": "vs_rfi",
+      "stack_bb": 100,
+      "rake": "none",
+      "constructed": true,
+      "label": "CONSTRUCTED",
+      "provenance": {
+        "method": "constructed-equity-nlhe-v1",
+        "config_version": "ranges-config-nlhe-v1",
+        "config_hash": "fnv1a64:26951bb44cad66e4"
+      }
+    },
+    {
+      "id": "constructed-nlhe-v1-6max-bb-vs-sb",
+      "path": "sets/constructed-nlhe-v1-6max-bb-vs-sb.json",
+      "game": "nlhe",
+      "table_size": "6max",
+      "position": "BB",
+      "context": "vs_rfi",
+      "stack_bb": 100,
+      "rake": "none",
+      "constructed": true,
+      "label": "CONSTRUCTED",
+      "provenance": {
+        "method": "constructed-equity-nlhe-v1",
+        "config_version": "ranges-config-nlhe-v1",
+        "config_hash": "fnv1a64:26951bb44cad66e4"
+      }
+    },
+    {
+      "id": "constructed-nlhe-v1-6max-sb-vs-btn",
+      "path": "sets/constructed-nlhe-v1-6max-sb-vs-btn.json",
+      "game": "nlhe",
+      "table_size": "6max",
+      "position": "SB",
+      "context": "vs_rfi",
+      "stack_bb": 100,
+      "rake": "none",
+      "constructed": true,
+      "label": "CONSTRUCTED",
+      "provenance": {
+        "method": "constructed-equity-nlhe-v1",
+        "config_version": "ranges-config-nlhe-v1",
+        "config_hash": "fnv1a64:26951bb44cad66e4"
+      }
+    },
+    {
+      "id": "constructed-nlhe-v1-6max-btn-vs-bb-3bet",
+      "path": "sets/constructed-nlhe-v1-6max-btn-vs-bb-3bet.json",
+      "game": "nlhe",
+      "table_size": "6max",
+      "position": "BTN",
+      "context": "vs_three_bet",
+      "stack_bb": 100,
+      "rake": "none",
+      "constructed": true,
+      "label": "CONSTRUCTED",
+      "provenance": {
+        "method": "constructed-equity-nlhe-v1",
+        "config_version": "ranges-config-nlhe-v1",
+        "config_hash": "fnv1a64:26951bb44cad66e4"
+      }
+    },
+    {
+      "id": "constructed-nlhe-v1-6max-btn-vs-sb-3bet",
+      "path": "sets/constructed-nlhe-v1-6max-btn-vs-sb-3bet.json",
+      "game": "nlhe",
+      "table_size": "6max",
+      "position": "BTN",
+      "context": "vs_three_bet",
+      "stack_bb": 100,
+      "rake": "none",
+      "constructed": true,
+      "label": "CONSTRUCTED",
+      "provenance": {
+        "method": "constructed-equity-nlhe-v1",
+        "config_version": "ranges-config-nlhe-v1",
+        "config_hash": "fnv1a64:26951bb44cad66e4"
+      }
+    }
+  ]
+}
