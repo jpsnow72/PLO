@@ -647,20 +647,60 @@ async function runJob(job, spot) {
 }
 
 /**
+ * The library entry meta for an NLHE job, built from the adapter
+ * sidecar (issue #65): the sidecar is authoritative — it mirrors the
+ * settle shape and already carries game: "nlhe", the exact solved
+ * range strings, coverages and the target. The job record supplies
+ * the id the entry is filed under and fallbacks for the display
+ * fields. The split fields are the caller's to set: the header doc
+ * is the sole split authority. Shared by settleNlheJob and the
+ * upload-time meta recovery (issue #67) so both build the identical
+ * record.
+ */
+function buildNlheEntryMeta(job, sidecar) {
+  return {
+    ...sidecar,
+    id: job.id,
+    name:
+      typeof sidecar.name === 'string' && sidecar.name.length > 0 ? sidecar.name : job.name,
+    kind: job.kind,
+    street: job.kind,
+    board: typeof sidecar.board === 'string' ? sidecar.board : job.board,
+    oop_range_set: sidecar.oop_range_set ?? job.oop_range_set ?? null,
+    ip_range_set: sidecar.ip_range_set ?? job.ip_range_set ?? null,
+    spot_id: sidecar.spot_id ?? job.spot_id ?? null,
+    game: 'nlhe',
+  };
+}
+
+/**
  * Settle a finished NLHE job (issue #65). The nlhe-gen generator's
  * output is PRE-SPLIT, so nothing here runs flop-split.mjs:
  *
  * - Flop starts: the result file is the header doc; one plain
  *   `<stem>.turn-<Card>.json` part per turn card and the adapter's
  *   `<stem>.meta.json` sidecar sit beside it in the job dir. Header +
- *   parts are copied into the library under the job id (parts keep
+ *   parts are MOVED into the library under the job id (parts keep
  *   their plain .json stored form locally — brotli happens at upload
  *   time, see uploader.mjs), the sidecar becomes the entry meta, and
- *   the transient job-dir outputs are removed, as PLO flops remove
- *   their raw result. The split upload path reads from the library.
- * - Turn/river starts: one whole document. It is published like a PLO
- *   whole doc and result.json STAYS in the job dir, because the
- *   whole-file upload path reads it from there.
+ *   the split upload path reads from the library.
+ * - Turn/river starts: one whole document. It is published the same
+ *   way; the whole-file upload path reads the filed library document
+ *   (attemptItemUpload falls back to it), so no job-dir copy remains.
+ *
+ * Moves, not copies (issue #67): the job dir and the library both
+ * live under DATA_DIR, so fs.rename is atomic and costs zero extra
+ * disk. The copy-then-delete this replaces doubled a flop's ~53 GB
+ * footprint mid-settle and tore the entry on ENOSPC (47 of 49 parts
+ * copied, no meta written — job 9d7b40d2). The rename order is parts,
+ * then header, then the meta (written atomically): orphan part files
+ * are invisible (listLibrary filters them out of the entry set), a
+ * header without its meta still lists via the solve-document
+ * fallback, and the meta lands last because it is the record the
+ * split upload routing keys on. If any step throws, every file
+ * already moved is renamed back and the library meta removed, so a
+ * failed settle leaves no partial entry behind and the job dir
+ * whole, ready to settle again.
  *
  * The adapter sidecar is authoritative for the entry meta: it mirrors
  * the settle shape and already carries game: "nlhe", the exact solved
@@ -695,25 +735,14 @@ async function settleNlheJob(job, dir, resultPath) {
   job.status = 'done';
   job.finished_at = typeof sidecar.finished_at === 'string' ? sidecar.finished_at : nowIso();
 
-  const meta = {
-    ...sidecar,
-    id: job.id,
-    name:
-      typeof sidecar.name === 'string' && sidecar.name.length > 0 ? sidecar.name : job.name,
-    kind: job.kind,
-    street: job.kind,
-    board: typeof sidecar.board === 'string' ? sidecar.board : job.board,
-    oop_range_set: sidecar.oop_range_set ?? job.oop_range_set ?? null,
-    ip_range_set: sidecar.ip_range_set ?? job.ip_range_set ?? null,
-    spot_id: sidecar.spot_id ?? job.spot_id ?? null,
-    game: 'nlhe',
-  };
+  const meta = buildNlheEntryMeta(job, sidecar);
 
   await fs.mkdir(LIBRARY_DIR, { recursive: true });
   if (declaredCards) {
     // Split flop: the part files on disk must match the header's
     // declared turn cards exactly — the header is written from the
     // same extraction, so a mismatch either way means a corrupt run.
+    // Validation stays strictly before any mutation (issue #67).
     const partRe = new RegExp(`^${escapeRegExp(stemBase)}\\.turn-([A-Za-z0-9]{2,3})\\.json$`);
     const partFiles = [];
     for (const f of await fs.readdir(dir)) {
@@ -729,22 +758,31 @@ async function settleNlheJob(job, dir, resultPath) {
           `(missing: ${missing.join(', ') || 'none'}; undeclared: ${undeclared.join(', ') || 'none'})`,
       );
     }
-    await fs.copyFile(resultPath, path.join(LIBRARY_DIR, `${job.id}.json`));
-    for (const p of partFiles) {
-      await fs.copyFile(
-        path.join(dir, p.file),
-        path.join(LIBRARY_DIR, partFileName(job.id, p.card, 'identity')),
-      );
-    }
     meta.split = true;
     meta.split_parts_present = storedCards.length;
-    await fs.writeFile(
-      path.join(LIBRARY_DIR, `${job.id}.meta.json`),
-      JSON.stringify(meta, null, 2),
-    );
-    await fs.rm(resultPath, { force: true });
-    for (const p of partFiles) await fs.rm(path.join(dir, p.file), { force: true });
-    await fs.rm(sidecarPath, { force: true });
+    const metaPath = path.join(LIBRARY_DIR, `${job.id}.meta.json`);
+    // Move parts, then the header, then write the meta (issue #67 —
+    // ordering rationale in the docstring above). Any failure rolls
+    // the moves back so the library never holds a partial entry.
+    const moved = [];
+    try {
+      for (const p of partFiles) {
+        const dest = path.join(LIBRARY_DIR, partFileName(job.id, p.card, 'identity'));
+        await fs.rename(path.join(dir, p.file), dest);
+        moved.push({ from: path.join(dir, p.file), to: dest });
+      }
+      const headerDest = path.join(LIBRARY_DIR, `${job.id}.json`);
+      await fs.rename(resultPath, headerDest);
+      moved.push({ from: resultPath, to: headerDest });
+      await writeFileAtomic(metaPath, JSON.stringify(meta, null, 2));
+      await fs.rm(sidecarPath, { force: true });
+    } catch (err) {
+      await fs.rm(metaPath, { force: true }).catch(() => {});
+      for (const m of moved.reverse()) {
+        await fs.rename(m.to, m.from).catch(() => {});
+      }
+      throw err;
+    }
     // Off-load payloads to R2 when configured (issue #58); the meta
     // sidecar stays on disk, and so does any payload whose upload
     // fails.
@@ -755,11 +793,12 @@ async function settleNlheJob(job, dir, resultPath) {
   } else {
     // Whole document (turn/river start). The header is the sole split
     // authority: a whole doc files as a non-split entry even if a
-    // stray sidecar claimed otherwise.
+    // stray sidecar claimed otherwise. The single rename is atomic —
+    // there is nothing to roll back.
     delete meta.split;
     delete meta.split_parts_present;
-    await fs.copyFile(resultPath, path.join(LIBRARY_DIR, `${job.id}.json`));
-    await fs.writeFile(
+    await fs.rename(resultPath, path.join(LIBRARY_DIR, `${job.id}.json`));
+    await writeFileAtomic(
       path.join(LIBRARY_DIR, `${job.id}.meta.json`),
       JSON.stringify(meta, null, 2),
     );
@@ -1838,6 +1877,96 @@ export function translateNlheCatalogEntry(entry) {
 // --- Upload -----------------------------------------------------------------
 
 /**
+ * The turn cards a job's solve document declares for its split, read
+ * from the job-dir result doc or — once settle has moved it — the
+ * library header; null when neither document declares a split (a
+ * whole solve, or nothing readable). The document itself is the
+ * authority here, not the meta sidecar: issue #67 is precisely the
+ * case where the sidecar is missing while the document declares the
+ * split. An unreadable candidate is skipped, never fatal — the
+ * caller's own read of the result reports genuinely missing files.
+ */
+async function declaredSplitCards(jobId) {
+  const candidates = [
+    path.join(JOBS_DIR, jobId, 'result.json'),
+    path.join(LIBRARY_DIR, `${jobId}.json`),
+  ];
+  for (const candidate of candidates) {
+    let doc;
+    try {
+      doc = JSON.parse(await fs.readFile(candidate, 'utf8'));
+    } catch {
+      continue;
+    }
+    if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
+      return doc.split && Array.isArray(doc.split.turn_cards) ? doc.split.turn_cards : null;
+    }
+  }
+  return null;
+}
+
+/** The job record for a queue item: the live registry, else job.json. */
+async function loadJobRecord(jobId) {
+  const live = jobs.get(jobId);
+  if (live) return live;
+  try {
+    const parsed = JSON.parse(
+      await fs.readFile(path.join(JOBS_DIR, jobId, 'job.json'), 'utf8'),
+    );
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Rebuild a split NLHE entry's missing library meta (issue #67).
+ * Possible only when the library already holds the header and the
+ * COMPLETE declared part set, and the job dir still holds the
+ * adapter sidecar settle builds the meta from (settle removes it
+ * only after the meta lands, so a present sidecar + missing meta is
+ * exactly the interrupted-settle state). Returns true when a meta
+ * was (re)written; the caller then takes the ordinary split upload.
+ */
+async function recoverNlheSplitMeta(item, entry, declaredCards) {
+  if (entry?.game !== 'nlhe') return false;
+  const job = await loadJobRecord(item.job_id);
+  if (job && job.game !== 'nlhe') return false;
+  let sidecar;
+  try {
+    sidecar = JSON.parse(
+      await fs.readFile(path.join(JOBS_DIR, item.job_id, 'result.meta.json'), 'utf8'),
+    );
+  } catch {
+    return false;
+  }
+  if (!sidecar || typeof sidecar !== 'object' || Array.isArray(sidecar) || sidecar.game !== 'nlhe') {
+    return false;
+  }
+  if (!(await libraryStorage.libraryFileExists(`${item.job_id}.json`))) return false;
+  const stored = await listStoredParts(item.job_id);
+  if (!declaredCards.every((card) => stored.includes(card))) return false;
+  const jobLike = job ?? {
+    id: item.job_id,
+    name: undefined,
+    kind: typeof sidecar.kind === 'string' ? sidecar.kind : 'flop',
+    board: sidecar.board,
+    oop_range_set: sidecar.oop_range_set ?? null,
+    ip_range_set: sidecar.ip_range_set ?? null,
+    spot_id: sidecar.spot_id ?? item.spot_id,
+  };
+  const meta = buildNlheEntryMeta(jobLike, sidecar);
+  meta.split = true;
+  meta.split_parts_present = declaredCards.length;
+  await fs.mkdir(LIBRARY_DIR, { recursive: true });
+  await writeFileAtomic(
+    path.join(LIBRARY_DIR, `${item.job_id}.meta.json`),
+    JSON.stringify(meta, null, 2),
+  );
+  return true;
+}
+
+/**
  * Attempt to upload one done item's result to the central library and
  * record the outcome on the item. Never throws. Without a runner-config
  * the item is "skipped" (offline mode is a first-class state).
@@ -1871,7 +2000,33 @@ async function attemptItemUpload(item) {
   } catch {
     localMeta = null;
   }
-  if (localMeta && localMeta.split === true) {
+  let useSplitUpload = Boolean(localMeta && localMeta.split === true);
+  if (!useSplitUpload) {
+    // Split-header guard (issue #67): routing used to key on the
+    // library meta alone, so a split entry whose meta was missing
+    // (a torn settle) fell through to the whole-file upload, which
+    // POSTed the header doc alone and marked the item uploaded —
+    // its turn parts never reached central. The solve document
+    // declares the split itself; when it does, either recover the
+    // meta (complete part set already in the library) and take the
+    // split upload, or fail loudly. A split header is NEVER uploaded
+    // on its own.
+    const declaredCards = await declaredSplitCards(item.job_id);
+    if (declaredCards) {
+      useSplitUpload = await recoverNlheSplitMeta(item, entry, declaredCards);
+      if (!useSplitUpload) {
+        const stored = await listStoredParts(item.job_id);
+        item.upload_status = 'failed';
+        item.upload_error =
+          `Split solve is missing its library meta and could not be recovered ` +
+          `(${stored.length} of ${declaredCards.length} turn parts in the library); ` +
+          `refusing to upload the header alone.`;
+        await saveQueue();
+        return;
+      }
+    }
+  }
+  if (useSplitUpload) {
     const outcome = await attemptSplitUpload({
       config,
       spot: entry,
@@ -1896,10 +2051,20 @@ async function attemptItemUpload(item) {
       await fs.readFile(path.join(JOBS_DIR, item.job_id, 'result.json'), 'utf8'),
     );
   } catch {
-    item.upload_status = 'failed';
-    item.upload_error = 'Job result file is missing locally; cannot upload.';
-    await saveQueue();
-    return;
+    // NLHE whole documents are MOVED into the library at settle
+    // (issue #67), so the job-dir copy no longer exists — read the
+    // filed document instead. PLO whole docs keep both copies and
+    // still take the job-dir read above.
+    try {
+      result = JSON.parse(
+        await fs.readFile(path.join(LIBRARY_DIR, `${item.job_id}.json`), 'utf8'),
+      );
+    } catch {
+      item.upload_status = 'failed';
+      item.upload_error = 'Job result file is missing locally; cannot upload.';
+      await saveQueue();
+      return;
+    }
   }
   const outcome = await attemptUpload({ config, spot: entry, result });
   if (outcome.ok) {
@@ -2600,7 +2765,12 @@ const server = http.createServer(async (req, res) => {
           sendJson(req, res, 409, { error: `Job is ${job.status}, no result yet` });
           return;
         }
-        const raw = await fs.readFile(path.join(JOBS_DIR, job.id, 'result.json'), 'utf8');
+        // NLHE whole documents are moved into the library at settle
+        // (issue #67); fall back to the filed document when the
+        // job-dir copy is gone.
+        const raw = await fs
+          .readFile(path.join(JOBS_DIR, job.id, 'result.json'), 'utf8')
+          .catch(() => fs.readFile(path.join(LIBRARY_DIR, `${job.id}.json`), 'utf8'));
         res.writeHead(200, {
           'Content-Type': 'application/json',
           ...corsHeaders(req),
@@ -3134,6 +3304,8 @@ export {
   runMultiwayEquityBinary,
   parseMultiwayRangeInput,
   HttpError,
+  settleNlheJob,
+  attemptItemUpload,
 };
 
 const isMainModule =

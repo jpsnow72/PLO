@@ -411,7 +411,9 @@ test('queue: NLHE flop + turn dispatch to nlhe-gen and settle pre-split; the PLO
   assert.equal(servedPart.nodes[0].marker, `part-${turnCards[0]}`);
 
   // Turn (whole doc): meta carries the game, no split fields, and
-  // result.json stays in the job dir for the whole-file upload path.
+  // the document is MOVED into the library at settle (issue #67) —
+  // the whole-file upload path reads the filed document, so no
+  // job-dir copy remains.
   const turnMeta = JSON.parse(
     fs.readFileSync(path.join(libraryDir, `${turnJobId}.meta.json`), 'utf8'),
   );
@@ -419,8 +421,9 @@ test('queue: NLHE flop + turn dispatch to nlhe-gen and settle pre-split; the PLO
   assert.equal(turnMeta.split, undefined);
   assert.equal(
     fs.existsSync(path.join(dataDir, 'jobs', turnJobId, 'result.json')),
-    true,
+    false,
   );
+  assert.ok(fs.existsSync(path.join(libraryDir, `${turnJobId}.json`)));
 
   // Library list: NLHE entries surface game "nlhe"; the PLO entry
   // defaults to "plo".
