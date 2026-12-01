@@ -1,0 +1,34 @@
+[package]
+name = "nlhe-gen"
+version.workspace = true
+edition.workspace = true
+# The combined binary links the AGPL-3.0-or-later postflop-solver crate, so
+# the binary as a whole is AGPL-covered. It is an INTERNAL-ONLY batch tool
+# (see README.md in this directory): it is never distributed, never shipped,
+# and never invoked by the API or UI, so no conveyance ever occurs. The
+# package license field states the honest position for the combined work.
+license = "AGPL-3.0-or-later"
+
+[dependencies]
+# Our own solver crate, reused for two proven pieces only: the zero-dep
+# JSON value parser (`plo_solve::JsonValue`, same parser the PLO spot
+# files use) and the progress reporter (`plo_solve::progress`, issue #48).
+# The guarded writer is mirrored in src/writeguard.rs (the original takes
+# an in-memory payload; the NLHE flop path needs a streaming variant).
+plo-solve = { path = "../plo-solve" }
+
+# The vetted NLHE engine (b-inary/postflop-solver, AGPL-3.0-or-later),
+# pinned to the exact commit the 2026-12-01 evaluation spike verified
+# (9d1509f, 2023-10-01). INTERNAL-ONLY: see README.md.
+postflop-solver = { git = "https://github.com/b-inary/postflop-solver", rev = "9d1509fe5077d019825f833eed04b16d342dfda1" }
+
+# Dependency pins for postflop-solver's transitive tree (spike finding,
+# 2026-12-01): the solver asks for bincode "2.0.0-rc.3", which cargo now
+# resolves to bincode 2.0.1, whose `Decode` trait gained a `Context`
+# generic and no longer compiles the solver. Pinning bincode AND
+# bincode_derive to the exact rc.3 in this manifest unifies the whole
+# workspace resolution onto the versions the solver was written against.
+# Neither crate is used directly by nlhe-gen code; they exist purely as
+# resolution pins. Do not loosen them without re-running the gate.
+bincode = "=2.0.0-rc.3"
+bincode_derive = "=2.0.0-rc.3"

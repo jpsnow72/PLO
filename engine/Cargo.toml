@@ -5,6 +5,7 @@ members = [
     "crates/plo-eval",
     "crates/plo-bench",
     "crates/plo-solve",
+    "crates/nlhe-gen",
 ]
 
 [workspace.package]
