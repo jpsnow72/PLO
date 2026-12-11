@@ -124,6 +124,9 @@ const ENGINE_BIN =
 const UI_DIR = process.env.UI_DIR ?? path.resolve(HERE, '..', 'ui', 'dist');
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const JOB_TIMEOUT_MS = Number(process.env.JOB_TIMEOUT_MS ?? 30 * 60 * 1000);
+// Issue #61: after a job timeout the engine gets this long to flush
+// its checkpoint on SIGTERM before the SIGKILL lands.
+const CHECKPOINT_KILL_GRACE_MS = Number(process.env.RUNNER_KILL_GRACE_MS ?? 30 * 1000);
 const MULTIWAY_TIMEOUT_MS = Number(process.env.MULTIWAY_TIMEOUT_MS ?? 30 * 1000);
 const INGEST_MAX_BYTES = Number(process.env.INGEST_MAX_MB ?? 512) * 1024 * 1024;
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN ?? '';
@@ -468,6 +471,61 @@ async function runJob(job, spot) {
     return;
   }
 
+  // Issue #61: resumable solves. The checkpoint directory is keyed
+  // by spot (falling back to the job id), NOT by job id — a queue
+  // item recovered after a crash/timeout re-runs under a new job id
+  // and must find the same checkpoint. The engine checkpoints only
+  // when PLO_CHECKPOINT_DIR is set (spawn env below); NLHE jobs keep
+  // their own adapter pattern (#60) and are not wired here.
+  const isPloJob = job.game !== 'nlhe';
+  const checkpointKey = String(job.spot_id ?? job.id).replace(/[^A-Za-z0-9._-]/g, '_');
+  const checkpointDir = path.join(DATA_DIR, 'checkpoints', checkpointKey);
+  const checkpointFile = path.join(checkpointDir, 'checkpoint.bin');
+  if (isPloJob) {
+    await fs.mkdir(checkpointDir, { recursive: true });
+    // Fresh-box resume: no local checkpoint, but a previous host
+    // uploaded one alongside its job (#58 layer) — pull it down
+    // before spawning so this run resumes instead of restarting.
+    const localCheckpoint = await fs
+      .access(checkpointFile)
+      .then(() => true)
+      .catch(() => false);
+    if (!localCheckpoint) {
+      try {
+        const stored = await libraryStorage.openLibraryFile(`${checkpointKey}.checkpoint`);
+        if (stored) {
+          await pipeline(stored.stream, createWriteStream(checkpointFile));
+          console.log(`[checkpoint] restored ${checkpointKey} checkpoint from storage`);
+        }
+      } catch (err) {
+        console.warn(
+          `[checkpoint] could not fetch stored checkpoint for ${checkpointKey}: ${err?.message ?? err}`,
+        );
+      }
+    }
+  }
+  // Off-load the current checkpoint through the #58 facade (the
+  // checkpoints/ copy stays on disk for same-box resume; the facade
+  // deletes only the library-dir staging copy after a verified
+  // upload). Never throws: a failed upload must not fail the job.
+  const uploadCheckpoint = async () => {
+    if (!isPloJob) return;
+    try {
+      await fs.access(checkpointFile);
+    } catch {
+      return;
+    }
+    try {
+      await fs.mkdir(LIBRARY_DIR, { recursive: true });
+      await fs.copyFile(checkpointFile, path.join(LIBRARY_DIR, `${checkpointKey}.checkpoint`));
+      await storePayloadToR2(`${checkpointKey}.checkpoint`);
+    } catch (err) {
+      console.warn(
+        `[checkpoint] upload failed for ${checkpointKey}: ${err?.message ?? err}`,
+      );
+    }
+  };
+
   // Engine stderr is captured to a per-job log (issue #48): the engine
   // reports mid-solve PROGRESS lines on stderr, and until now the
   // stream was dropped on the floor, leaving a running solve a black
@@ -476,7 +534,13 @@ async function runJob(job, spot) {
   const engineLog = createWriteStream(path.join(dir, 'engine.log'), { flags: 'a' });
   engineLog.on('error', () => undefined);
   const code = await new Promise((resolve) => {
-    const child = spawn(binary, command.args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(binary, command.args, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      // Issue #61: PLO engines checkpoint only when this is set.
+      env: isPloJob
+        ? { ...process.env, PLO_CHECKPOINT_DIR: checkpointDir }
+        : process.env,
+    });
     let stderr = '';
     let lineBuffer = '';
     child.stderr.on('data', (chunk) => {
@@ -503,7 +567,12 @@ async function runJob(job, spot) {
       }
     });
     const timer = setTimeout(() => {
-      child.kill('SIGKILL');
+      // Issue #61: SIGTERM first — a checkpointing engine flushes
+      // its state and exits 143 (the job is then requeued and
+      // resumes from the checkpoint). SIGKILL follows after the
+      // grace period for engines that do not flush.
+      child.kill('SIGTERM');
+      setTimeout(() => child.kill('SIGKILL'), CHECKPOINT_KILL_GRACE_MS).unref?.();
     }, command.timeoutMs);
     child.on('error', () => {
       clearTimeout(timer);
@@ -521,6 +590,9 @@ async function runJob(job, spot) {
     job.status = 'error';
     job.error = `Engine exited with code ${code}. ${job.stderr_tail ?? ''}`.trim();
     job.finished_at = nowIso();
+    // Issue #61: preserve the checkpoint off-box so a fresh host
+    // can resume this spot (see the pre-spawn restore above).
+    await uploadCheckpoint();
     await writeJobFile(job);
     return;
   }
@@ -642,6 +714,16 @@ async function runJob(job, spot) {
     job.status = 'error';
     job.error = `Could not read engine result: ${err instanceof Error ? err.message : String(err)}`;
     job.finished_at = nowIso();
+  }
+  // Issue #61: a finished solve's checkpoint is spent — remove it
+  // so a future solve of the same spot starts fresh. A failed
+  // settle keeps (and uploads) it for resume instead.
+  if (job.status === 'done') {
+    if (isPloJob) {
+      await fs.rm(checkpointDir, { recursive: true, force: true }).catch(() => undefined);
+    }
+  } else {
+    await uploadCheckpoint();
   }
   await writeJobFile(job);
 }
