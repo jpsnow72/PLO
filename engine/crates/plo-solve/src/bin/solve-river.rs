@@ -9,8 +9,8 @@ use std::path::Path;
 use std::process;
 
 use plo_solve::{
-    format_solve_result_json, parse_spot_json, solve_river, validate_locks_river,
-    write_result_file, RiverGame,
+    format_solve_result_json, parse_spot_json, solve_river, solve_river_with_checkpoint,
+    canonical_spot_hash, spot_config_hash, validate_locks_river, write_result_file, CheckpointSettings, RiverGame,
 };
 
 fn main() {
@@ -76,7 +76,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     // Nodelocks are validated against the built tree before any iteration
     // runs: a bad lock is a hard error and no solve is started.
     validate_locks_river(&game, &dcfr_config.locks)?;
-    let result = solve_river(&game, &dcfr_config);
+    // Issue #61: checkpointing is enabled purely by env
+    // (PLO_CHECKPOINT_DIR / PLO_CHECKPOINT_FILE); unset, this binary
+    // behaves exactly as before.
+    let spot_hash = canonical_spot_hash(&raw_json, &dcfr_config)
+        .unwrap_or_else(|_| spot_config_hash(raw_json.as_bytes(), &dcfr_config));
+    let checkpoint = CheckpointSettings::from_env(spot_hash);
+    let result = match &checkpoint {
+        Some(settings) => solve_river_with_checkpoint(&game, &dcfr_config, settings),
+        None => solve_river(&game, &dcfr_config),
+    };
     let out_json = format_solve_result_json(&game, &result);
 
     match output_path {

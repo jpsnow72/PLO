@@ -779,6 +779,27 @@ impl TurnNodeBuffer {
         }
     }
 
+    /// Snapshots this node's resumable state (issue #61).
+    fn checkpoint_section(&self) -> crate::checkpoint::CheckpointSection {
+        crate::checkpoint::CheckpointSection {
+            regrets: self.regrets.clone(),
+            cum_strategy: self.cum_strategy.clone(),
+            current_strategy: self.current_strategy.clone(),
+        }
+    }
+
+    /// Restores a snapshot taken by [`checkpoint_section`](Self::checkpoint_section)
+    /// (array lengths pre-validated against this buffer).
+    fn restore_checkpoint_section(
+        &mut self,
+        section: &crate::checkpoint::CheckpointSection,
+    ) {
+        self.regrets.copy_from_slice(&section.regrets);
+        self.cum_strategy.copy_from_slice(&section.cum_strategy);
+        self.current_strategy
+            .copy_from_slice(&section.current_strategy);
+    }
+
     /// Pins this node's strategy to `frequencies` for the whole solve.
     fn set_lock(&mut self, frequencies: &[f64]) {
         debug_assert_eq!(frequencies.len(), self.num_actions);
@@ -1133,6 +1154,50 @@ impl TurnSolverState {
         self.threads
     }
 
+    /// Snapshots every buffer's resumable state, in decision-node
+    /// order (issue #61).
+    pub fn checkpoint_sections(&self) -> Vec<crate::checkpoint::CheckpointSection> {
+        self.buffers.iter().map(|b| b.checkpoint_section()).collect()
+    }
+
+    /// Restores a snapshot taken by
+    /// [`checkpoint_sections`](Self::checkpoint_sections). Section
+    /// count and every array length must match this state's buffers
+    /// exactly, or the checkpoint belongs to a different tree.
+    pub fn restore_checkpoint_sections(
+        &mut self,
+        sections: &[crate::checkpoint::CheckpointSection],
+    ) -> Result<(), crate::checkpoint::CheckpointError> {
+        if sections.len() != self.buffers.len() {
+            return Err(crate::checkpoint::CheckpointError::Mismatch(format!(
+                "checkpoint has {} turn sections, this state has {}",
+                sections.len(),
+                self.buffers.len()
+            )));
+        }
+        for (buf, section) in self.buffers.iter().zip(sections.iter()) {
+            let want = (
+                buf.regrets.len(),
+                buf.cum_strategy.len(),
+                buf.current_strategy.len(),
+            );
+            let got = (
+                section.regrets.len(),
+                section.cum_strategy.len(),
+                section.current_strategy.len(),
+            );
+            if got != want {
+                return Err(crate::checkpoint::CheckpointError::Mismatch(format!(
+                    "turn section array lengths {got:?}, this state {want:?}"
+                )));
+            }
+        }
+        for (buf, section) in self.buffers.iter_mut().zip(sections.iter()) {
+            buf.restore_checkpoint_section(section);
+        }
+        Ok(())
+    }
+
     /// Applies resolved nodelocks (per decision id, `None` = unlocked;
     /// produced by [`crate::locks::resolve_locks_turn`] or the flop
     /// resolver for this subtree's game) by pinning the locked buffers.
@@ -1222,7 +1287,7 @@ impl TurnSolverState {
 /// `PLO_SOLVER_THREADS`; `1` = the pre-E5a single-thread behaviour, with
 /// bit-identical results — see [`turn_traverse`]).
 pub fn solve_turn(game: &TurnGame, config: &DcfrConfig) -> TurnSolveResult {
-    solve_turn_impl(game, config, TurnSolverState::new(game))
+    solve_turn_impl(game, config, TurnSolverState::new(game), None)
 }
 
 /// Like [`solve_turn`], with an explicit worker-thread count for the
@@ -1234,13 +1299,31 @@ pub fn solve_turn_with_threads(
 ) -> TurnSolveResult {
     let mut state = TurnSolverState::new(game);
     state.set_threads(threads);
-    solve_turn_impl(game, config, state)
+    solve_turn_impl(game, config, state, None)
+}
+
+/// Like [`solve_turn`], with checkpointing (issue #61): resumes from
+/// an existing checkpoint for this exact spot + parameters when one
+/// exists, and writes checkpoints on the configured cadence and on
+/// SIGTERM while running. Bit-identical to an uninterrupted run.
+pub fn solve_turn_with_checkpoint(
+    game: &TurnGame,
+    config: &DcfrConfig,
+    checkpoint: &crate::checkpoint::CheckpointSettings,
+) -> TurnSolveResult {
+    solve_turn_impl(
+        game,
+        config,
+        TurnSolverState::new(game),
+        Some(checkpoint.clone()),
+    )
 }
 
 fn solve_turn_impl(
     game: &TurnGame,
     config: &DcfrConfig,
     mut state: TurnSolverState,
+    checkpoint: Option<crate::checkpoint::CheckpointSettings>,
 ) -> TurnSolveResult {
     // Pin nodelocks before iteration 0 (invalid locks are a caller bug;
     // validate_locks_turn exposes the error as a value beforehand).
@@ -1251,11 +1334,37 @@ fn solve_turn_impl(
     let init_oop_reach: Vec<f64> = game.combos[0].iter().map(|c| c.weight).collect();
     let init_ip_reach: Vec<f64> = game.combos[1].iter().map(|c| c.weight).collect();
 
-    let mut iterations_done = 0usize;
+    // Checkpoint resume (issue #61): see solve_river_impl for the
+    // contract — a mismatched/corrupt checkpoint is a hard error.
+    let mut driver = checkpoint.map(|settings| {
+        crate::checkpoint::CheckpointDriver::new(
+            settings,
+            crate::checkpoint::CheckpointStreet::Turn,
+            config,
+        )
+    });
+    let mut start_iter = 0usize;
+    if let Some(driver) = driver.as_ref() {
+        if let Some(data) = driver.restore().expect("checkpoint restore failed") {
+            if data.groups.len() != 1 {
+                panic!(
+                    "checkpoint restore failed: turn checkpoint has {} groups, expected 1",
+                    data.groups.len()
+                );
+            }
+            state
+                .restore_checkpoint_sections(&data.groups[0])
+                .expect("checkpoint restore failed");
+            start_iter = data.iterations;
+            eprintln!("CHECKPOINT_RESUMED iter={start_iter}");
+        }
+    }
+
+    let mut iterations_done = start_iter;
     let mut final_report: Option<ExploitabilityReport> = None;
     let progress = ProgressReporter::new();
 
-    for iter in 1..=config.max_iterations {
+    for iter in (start_iter + 1)..=config.max_iterations {
         iterations_done = iter;
         let t = iter as f64;
         let t_alpha = t.powf(config.alpha);
@@ -1312,6 +1421,14 @@ fn solve_turn_impl(
             if iter == config.max_iterations {
                 final_report = Some(report);
             }
+        }
+
+        // Checkpoint hook (issue #61): snapshots only when due.
+        if let Some(driver) = driver.as_mut() {
+            driver.hook(iter, || crate::checkpoint::CheckpointData {
+                iterations: iter,
+                groups: vec![state.checkpoint_sections()],
+            });
         }
     }
 

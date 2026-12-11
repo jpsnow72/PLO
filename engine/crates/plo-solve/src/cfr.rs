@@ -10,6 +10,10 @@ use plo_eval::WeightedCombo;
 
 use crate::action_ev::{compute_action_evs_river, NodeActionEvs};
 use crate::br::{compute_exploitability, ExploitabilityReport};
+use crate::checkpoint::{
+    validate_sections, CheckpointData, CheckpointDriver, CheckpointSection, CheckpointSettings,
+    CheckpointStreet,
+};
 use crate::game::{Action, Node, NodeId, Player, RiverGame, TerminalNode};
 use crate::locks::{resolve_locks_river, NodeLock};
 use crate::progress::ProgressReporter;
@@ -265,6 +269,23 @@ impl NodeBuffer {
         }
     }
 
+    /// Snapshots this node's resumable state (issue #61).
+    fn checkpoint_section(&self) -> CheckpointSection {
+        CheckpointSection {
+            regrets: self.regrets.clone(),
+            cum_strategy: self.cum_strategy.clone(),
+            current_strategy: self.current_strategy.clone(),
+        }
+    }
+
+    /// Restores a snapshot taken by [`checkpoint_section`](Self::checkpoint_section)
+    /// (array lengths pre-validated against this buffer).
+    fn restore_checkpoint_section(&mut self, section: &CheckpointSection) {
+        self.regrets.copy_from_slice(&section.regrets);
+        self.cum_strategy.copy_from_slice(&section.cum_strategy);
+        self.current_strategy.copy_from_slice(&section.current_strategy);
+    }
+
     /// Pins this node's strategy to `frequencies` (one per legal action,
     /// already validated against the tree) for the whole solve.
     fn set_lock(&mut self, frequencies: &[f64]) {
@@ -382,6 +403,28 @@ impl NodeBuffer {
 
 /// Solves a [`RiverGame`] using vectorised Discounted CFR (`DcfrConfig`).
 pub fn solve_river(game: &RiverGame, config: &DcfrConfig) -> SolveResult {
+    solve_river_impl(game, config, None)
+}
+
+/// Like [`solve_river`], with checkpointing (issue #61): when a
+/// checkpoint for this exact spot + parameters already exists at
+/// `checkpoint.file`, the solve resumes from its iteration count and
+/// buffer state; while running, checkpoints land on the configured
+/// cadence and on SIGTERM. The resumed trajectory is bit-identical
+/// to an uninterrupted run (see [`crate::checkpoint`]).
+pub fn solve_river_with_checkpoint(
+    game: &RiverGame,
+    config: &DcfrConfig,
+    checkpoint: &CheckpointSettings,
+) -> SolveResult {
+    solve_river_impl(game, config, Some(checkpoint.clone()))
+}
+
+fn solve_river_impl(
+    game: &RiverGame,
+    config: &DcfrConfig,
+    checkpoint: Option<CheckpointSettings>,
+) -> SolveResult {
     let kernels = [
         PlayerKernel::build(game, Player::Oop),
         PlayerKernel::build(game, Player::Ip),
@@ -411,11 +454,41 @@ pub fn solve_river(game: &RiverGame, config: &DcfrConfig) -> SolveResult {
     let init_oop_reach: Vec<f64> = game.combos[0].iter().map(|c| c.weight).collect();
     let init_ip_reach: Vec<f64> = game.combos[1].iter().map(|c| c.weight).collect();
 
-    let mut iterations_done = 0usize;
+    // Checkpoint resume (issue #61): restore the buffer state of a
+    // previous run of this exact spot + parameters, if one exists.
+    // A mismatched or corrupt checkpoint is a hard error (expect):
+    // silently restarting would produce a wrong solve that looks
+    // finished, which is worse than crashing.
+    let mut driver = checkpoint.map(|settings| {
+        CheckpointDriver::new(settings, CheckpointStreet::River, config)
+    });
+    let mut start_iter = 0usize;
+    if let Some(driver) = driver.as_ref() {
+        if let Some(data) = driver.restore().expect("checkpoint restore failed") {
+            let expected: Vec<Vec<(usize, usize, usize)>> = vec![buffers
+                .iter()
+                .map(|b| {
+                    (
+                        b.regrets.len(),
+                        b.cum_strategy.len(),
+                        b.current_strategy.len(),
+                    )
+                })
+                .collect()];
+            validate_sections(&data, &expected).expect("checkpoint restore failed");
+            for (buf, section) in buffers.iter_mut().zip(data.groups[0].iter()) {
+                buf.restore_checkpoint_section(section);
+            }
+            start_iter = data.iterations;
+            eprintln!("CHECKPOINT_RESUMED iter={start_iter}");
+        }
+    }
+
+    let mut iterations_done = start_iter;
     let mut final_report: Option<ExploitabilityReport> = None;
     let progress = ProgressReporter::new();
 
-    for iter in 1..=config.max_iterations {
+    for iter in (start_iter + 1)..=config.max_iterations {
         iterations_done = iter;
         let t = iter as f64;
         let t_alpha = t.powf(config.alpha);
@@ -493,6 +566,18 @@ pub fn solve_river(game: &RiverGame, config: &DcfrConfig) -> SolveResult {
             if iter == config.max_iterations {
                 final_report = Some(report);
             }
+        }
+
+        // Checkpoint hook (issue #61): snapshots only when a write
+        // is due (cadence or SIGTERM); see crate::checkpoint.
+        if let Some(driver) = driver.as_mut() {
+            driver.hook(iter, || CheckpointData {
+                iterations: iter,
+                groups: vec![buffers
+                    .iter()
+                    .map(|b| b.checkpoint_section())
+                    .collect()],
+            });
         }
     }
 

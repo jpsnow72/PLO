@@ -851,6 +851,27 @@ impl FlopNodeBuffer {
         }
     }
 
+    /// Snapshots this node's resumable state (issue #61).
+    fn checkpoint_section(&self) -> crate::checkpoint::CheckpointSection {
+        crate::checkpoint::CheckpointSection {
+            regrets: self.regrets.clone(),
+            cum_strategy: self.cum_strategy.clone(),
+            current_strategy: self.current_strategy.clone(),
+        }
+    }
+
+    /// Restores a snapshot taken by [`checkpoint_section`](Self::checkpoint_section)
+    /// (array lengths pre-validated against this buffer).
+    fn restore_checkpoint_section(
+        &mut self,
+        section: &crate::checkpoint::CheckpointSection,
+    ) {
+        self.regrets.copy_from_slice(&section.regrets);
+        self.cum_strategy.copy_from_slice(&section.cum_strategy);
+        self.current_strategy
+            .copy_from_slice(&section.current_strategy);
+    }
+
     /// Pins every bucket's strategy at this node to `frequencies`.
     fn set_lock(&mut self, frequencies: &[f64]) {
         debug_assert_eq!(frequencies.len(), self.num_actions);
@@ -1002,6 +1023,33 @@ pub fn solve_flop_with_threads(
     config: &DcfrConfig,
     threads: usize,
 ) -> FlopSolveResult {
+    solve_flop_impl(game, config, threads, None)
+}
+
+/// Like [`solve_flop`], with checkpointing (issue #61): resumes from
+/// an existing checkpoint for this exact spot + parameters when one
+/// exists (flop-street buffers plus every turn subtree's state), and
+/// writes checkpoints on the configured cadence and on SIGTERM while
+/// running. Bit-identical to an uninterrupted run.
+pub fn solve_flop_with_checkpoint(
+    game: &FlopGame,
+    config: &DcfrConfig,
+    checkpoint: &crate::checkpoint::CheckpointSettings,
+) -> FlopSolveResult {
+    solve_flop_impl(
+        game,
+        config,
+        crate::parallel::solver_threads(),
+        Some(checkpoint.clone()),
+    )
+}
+
+fn solve_flop_impl(
+    game: &FlopGame,
+    config: &DcfrConfig,
+    threads: usize,
+    checkpoint: Option<crate::checkpoint::CheckpointSettings>,
+) -> FlopSolveResult {
     // One solver state per live subtree; kernels shared per turn card.
     let mut kernel_cache: HashMap<u8, Rc<TurnKernels>> = HashMap::new();
     let mut states: Vec<Option<TurnSolverState>> = game
@@ -1054,12 +1102,82 @@ pub fn solve_flop_with_threads(
         game.combos[1].iter().map(|c| c.weight).collect(),
     ];
 
+    // Checkpoint resume (issue #61): group 0 restores the flop
+    // street's buffers, groups 1.. restore the turn subtrees in
+    // order. A mismatched/corrupt checkpoint is a hard error (see
+    // solve_river_impl for the contract).
+    let mut driver = checkpoint.map(|settings| {
+        crate::checkpoint::CheckpointDriver::new(
+            settings,
+            crate::checkpoint::CheckpointStreet::Flop,
+            config,
+        )
+    });
+    let mut start_iter = 0usize;
+    if let Some(driver) = driver.as_ref() {
+        if let Some(data) = driver.restore().expect("checkpoint restore failed") {
+            if data.groups.len() != 1 + states.len() {
+                panic!(
+                    "checkpoint restore failed: flop checkpoint has {} groups, expected {}",
+                    data.groups.len(),
+                    1 + states.len()
+                );
+            }
+            if data.groups[0].len() != buffers.len() {
+                panic!(
+                    "checkpoint restore failed: flop checkpoint has {} street sections, this game has {}",
+                    data.groups[0].len(),
+                    buffers.len()
+                );
+            }
+            for (buf, section) in buffers.iter().zip(data.groups[0].iter()) {
+                let want = (
+                    buf.regrets.len(),
+                    buf.cum_strategy.len(),
+                    buf.current_strategy.len(),
+                );
+                let got = (
+                    section.regrets.len(),
+                    section.cum_strategy.len(),
+                    section.current_strategy.len(),
+                );
+                if got != want {
+                    panic!(
+                        "checkpoint restore failed: flop section array lengths {got:?}, this game {want:?}"
+                    );
+                }
+            }
+            for (buf, section) in buffers.iter_mut().zip(data.groups[0].iter()) {
+                buf.restore_checkpoint_section(section);
+            }
+            for (sub_idx, state) in states.iter_mut().enumerate() {
+                let group = &data.groups[sub_idx + 1];
+                match state {
+                    Some(state) => state
+                        .restore_checkpoint_sections(group)
+                        .expect("checkpoint restore failed"),
+                    None => {
+                        if !group.is_empty() {
+                            panic!(
+                                "checkpoint restore failed: subtree {sub_idx} is dead in this game but its checkpoint group is not empty"
+                            );
+                        }
+                    }
+                }
+            }
+            start_iter = data.iterations;
+            eprintln!("CHECKPOINT_RESUMED iter={start_iter}");
+        }
+    }
+
     let progress = ProgressReporter::new();
     // Iterations actually executed: the full budget, unless the target
     // early stop (issue #56) breaks the loop at a checkpoint below.
-    let mut iterations_run = config.max_iterations;
+    // A resumed solve whose checkpoint already passed the budget
+    // reports the checkpoint's count, not the smaller budget.
+    let mut iterations_run = config.max_iterations.max(start_iter);
 
-    for iter in 1..=config.max_iterations {
+    for iter in (start_iter + 1)..=config.max_iterations {
         let t = iter as f64;
         let t_alpha = t.powf(config.alpha);
         let pos_discount = t_alpha / (t_alpha + 1.0);
@@ -1132,6 +1250,27 @@ pub fn solve_flop_with_threads(
                 iterations_run = iter;
                 break;
             }
+        }
+
+        // Checkpoint hook (issue #61): snapshots only when due.
+        // Groups: flop street first, then each subtree in order
+        // (empty for a dead subtree).
+        if let Some(driver) = driver.as_mut() {
+            driver.hook(iter, || {
+                let mut groups: Vec<Vec<crate::checkpoint::CheckpointSection>> =
+                    Vec::with_capacity(1 + states.len());
+                groups.push(buffers.iter().map(|b| b.checkpoint_section()).collect());
+                for state in states.iter() {
+                    match state {
+                        Some(state) => groups.push(state.checkpoint_sections()),
+                        None => groups.push(Vec::new()),
+                    }
+                }
+                crate::checkpoint::CheckpointData {
+                    iterations: iter,
+                    groups,
+                }
+            });
         }
     }
 

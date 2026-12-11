@@ -12,6 +12,7 @@ pub mod br;
 pub mod buckets;
 pub mod ranges;
 pub mod cfr;
+pub mod checkpoint;
 pub mod flop;
 pub mod game;
 pub mod json;
@@ -33,11 +34,16 @@ pub use buckets::{
     assign_buckets, assign_buckets_both, combo_features, BucketAssignment, ComboFeatures,
     FEATURE_DIMS,
 };
-pub use cfr::{solve_river, ComboEv, DcfrConfig, NodeStrategy, SolveResult};
+pub use cfr::{solve_river, solve_river_with_checkpoint, ComboEv, DcfrConfig, NodeStrategy, SolveResult};
+pub use checkpoint::{
+    canonical_spot_hash, load_checkpoint, save_checkpoint, spot_config_hash, validate_sections,
+    CheckpointData, CheckpointDriver, CheckpointError, CheckpointSection, CheckpointSettings,
+    CheckpointStreet, CHECKPOINT_FORMAT_VERSION,
+};
 pub use flop::{
-    expand_bucket_strategies, solve_flop, solve_flop_with_threads, BucketConfig, FlopChild,
-    FlopDecisionNode, FlopGame, FlopNode, FlopSolveResult, FlopSpot, FlopSubtree,
-    FlopSubtreeGroup, STOP_CHECK_EVERY, TURN_CARD_DEAL_PROB,
+    expand_bucket_strategies, solve_flop, solve_flop_with_checkpoint, solve_flop_with_threads,
+    BucketConfig, FlopChild, FlopDecisionNode, FlopGame, FlopNode, FlopSolveResult, FlopSpot,
+    FlopSubtree, FlopSubtreeGroup, STOP_CHECK_EVERY, TURN_CARD_DEAL_PROB,
 };
 pub use game::{
     compute_pot_limit_bounds, legal_bet_sizes, legal_raise_sizes, Action, DecisionNode, Node,
@@ -56,6 +62,6 @@ pub use json::{
 };
 pub use writeguard::{write_file_atomic, write_result_file, RESERVE_BYTES as WRITE_RESERVE_BYTES};
 pub use turn::{
-    solve_turn, solve_turn_with_threads, ChanceNode, Street, TurnDecisionNode, TurnGame, TurnNode,
-    TurnSolveResult, TurnSpot, RIVER_DEAL_PROB,
+    solve_turn, solve_turn_with_checkpoint, solve_turn_with_threads, ChanceNode, Street,
+    TurnDecisionNode, TurnGame, TurnNode, TurnSolveResult, TurnSpot, RIVER_DEAL_PROB,
 };
