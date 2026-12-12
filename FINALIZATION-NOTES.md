@@ -117,3 +117,36 @@ Explicitly NOT done: #62's f32/int16 storage shrink of the solve-
 phase tables. It would cut the 14.67 GB solve-phase residency, but
 finalization is a separate defect with a separate, sufficient fix;
 #62 stays its own lane.
+
+## Results (2026-12-11, after the fix)
+
+Local proof on the build VM (6 GB cgroup), 15-combo/side truncation
+of the Colab spot, 10 iterations:
+
+- Unmodified binary: OOM-killed (sampled RSS 5,934 MB, exit 137, no
+  result). Also OOM-killed at 25 combos/side (RSS 5,861 MB).
+- Fixed binary: completes. Result 1,855,104,328 bytes streamed to
+  disk; PHASE_RSS timeline (MB): game_built 695, state_built 1,811,
+  iterations_done 1,812, strategies_extracted_state_dropped 2,224,
+  checker_done 2,224, action_evs_done 2,224, solve_returned 2,224,
+  write_start 2,224, write_done 2,224. Finalization + the 1.86 GB
+  write added ZERO RSS over the extraction high-water mark (freed
+  solver arenas are reused; the streamed output never materializes).
+
+Output identity: `tests/flop_streaming_output.rs` asserts the
+streamed bytes equal `format_flop_solve_result_json`'s bytes exactly,
+both in memory and through the guarded streaming file write.
+
+Suite: full `cargo test --release` green — all binaries pass,
+including the #61 checkpoint bit-identity suite (6/6) and
+flop_validation 9/9 (its `abstraction_loss_small_spot` is 3 ×
+4,000-iteration solves, ~52 min on the gate host; locally the exact
+and K=9 configs reproduced the recorded 2026-11-07 Nash values
+0.0012% / 0.1825% to the digit).
+
+Colab re-test expectation (the definitive 51 GB proof, parent-run):
+in the worker's solve-flop stderr, `PHASE_RSS` should read
+iterations_done ≈ 20.9 GB (unchanged solve phase), then checker_done
+and action_evs_done at or below the extraction mark, and write_done
+unchanged again after a `RESULT_WRITTEN bytes=` line in the
+16–19 GB range — no growth during finalization, result file lands.
