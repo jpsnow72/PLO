@@ -17,6 +17,7 @@ pub mod flop;
 pub mod game;
 pub mod json;
 pub mod locks;
+pub mod mem;
 pub mod parallel;
 pub mod progress;
 pub mod turn;
@@ -55,12 +56,17 @@ pub use locks::{
     validate_locks_river, validate_locks_turn, FlopLockPlan, NodeLock, LOCK_SUM_TOLERANCE,
 };
 pub use json::{
-    format_flop_solve_result_json, format_multiway_equity_result_json, format_solve_result_json,
-    format_turn_solve_result_json, parse_flop_spot_json, parse_multiway_equity_request_json,
-    parse_spot_json, parse_turn_spot_json, run_multiway_equity_request, JsonValue,
-    MultiwayEquityRequest, MultiwayModeRequest,
+    estimate_flop_result_bytes, format_flop_solve_result_json, format_flop_solve_result_json_to,
+    format_multiway_equity_result_json, format_solve_result_json, format_turn_solve_result_json,
+    parse_flop_spot_json, parse_multiway_equity_request_json, parse_spot_json,
+    parse_turn_spot_json, run_multiway_equity_request, JsonValue, MultiwayEquityRequest,
+    MultiwayModeRequest,
 };
-pub use writeguard::{write_file_atomic, write_result_file, RESERVE_BYTES as WRITE_RESERVE_BYTES};
+pub use mem::{current_rss_mb, phase_rss};
+pub use writeguard::{
+    write_file_atomic, write_result_file, write_result_file_streaming,
+    RESERVE_BYTES as WRITE_RESERVE_BYTES,
+};
 pub use turn::{
     solve_turn, solve_turn_with_checkpoint, solve_turn_with_threads, ChanceNode, Street,
     TurnDecisionNode, TurnGame, TurnNode, TurnSolveResult, TurnSpot, RIVER_DEAL_PROB,

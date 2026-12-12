@@ -11,8 +11,10 @@ use std::path::Path;
 use std::process;
 
 use plo_solve::{
-    format_flop_solve_result_json, parse_flop_spot_json, solve_flop, solve_flop_with_checkpoint,
-    canonical_spot_hash, spot_config_hash, validate_locks_flop, write_result_file, CheckpointSettings, FlopGame,
+    canonical_spot_hash, estimate_flop_result_bytes, format_flop_solve_result_json,
+    format_flop_solve_result_json_to, parse_flop_spot_json, phase_rss, solve_flop,
+    solve_flop_with_checkpoint, spot_config_hash, validate_locks_flop,
+    write_result_file_streaming, CheckpointSettings, FlopGame,
 };
 
 fn main() {
@@ -75,6 +77,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let (spot, dcfr_config) = parse_flop_spot_json(&raw_json)?;
     let game = FlopGame::new(spot)?;
+    phase_rss("game_built");
     // Nodelocks are validated against the built tree before any iteration
     // runs: a bad lock is a hard error and no solve is started.
     validate_locks_flop(&game, &dcfr_config.locks)?;
@@ -86,12 +89,28 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Some(settings) => solve_flop_with_checkpoint(&game, &dcfr_config, settings),
         None => solve_flop(&game, &dcfr_config),
     };
-    let out_json = format_flop_solve_result_json(&game, &result);
+    phase_rss("solve_returned");
 
     match output_path {
-        // Issue #59: guarded write — wait for disk space, land atomically.
-        Some(path) => write_result_file(Path::new(&path), out_json.as_bytes())?,
-        None => print!("{out_json}"),
+        // Issue #59 guarded write (wait for disk space, land atomically),
+        // streamed: a catalog flop's result is 9–27 GB, and building it
+        // as one in-memory string OOM-killed finalization in the
+        // 2026-12 Colab runs (see FINALIZATION-NOTES.md). The streamed
+        // bytes are identical to format_flop_solve_result_json's.
+        Some(path) => {
+            let estimate = estimate_flop_result_bytes(&game, &result);
+            phase_rss("write_start");
+            let written = write_result_file_streaming(Path::new(&path), estimate, |w| {
+                format_flop_solve_result_json_to(&game, &result, w)?;
+                Ok(())
+            })?;
+            eprintln!("RESULT_WRITTEN bytes={written}");
+            phase_rss("write_done");
+        }
+        None => {
+            let out_json = format_flop_solve_result_json(&game, &result);
+            print!("{out_json}");
+        }
     }
 
     Ok(())

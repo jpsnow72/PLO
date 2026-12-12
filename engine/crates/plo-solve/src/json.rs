@@ -1471,13 +1471,18 @@ fn push_strategy_node_json(
     out.push_str(&format!("    }}{}\n", if is_last { "" } else { "," }));
 }
 
-/// Serializes a solved flop spot and its independent exploitability report
-/// into formatted JSON: one flat `nodes` array holding the flop street and
-/// every turn/river subtree, joined by the history-key scheme above. Node
-/// `decision_id` / `node_id` are made unique across the whole output by
-/// offsetting each subtree's local ids past the flop tree and all earlier
-/// subtrees (histories remain the authoritative navigation keys).
-pub fn format_flop_solve_result_json(game: &FlopGame, result: &FlopSolveResult) -> String {
+/// Emits the flop result JSON through `sink`, one chunk at a time
+/// (header, then one chunk per node, then the footer), using the exact
+/// same `push_*` builders as [`format_flop_solve_result_json`]. The
+/// concatenation of the chunks is byte-identical to that function's
+/// output; chunking exists so the streaming writer below never holds
+/// more than one node's text in memory (a catalog flop's full output
+/// is 9–27 GB — see FINALIZATION-NOTES.md).
+fn emit_flop_solve_result_json(
+    game: &FlopGame,
+    result: &FlopSolveResult,
+    sink: &mut dyn FnMut(&str),
+) {
     // The Explorer consumes combo-level strategies; expand the (possibly
     // bucketed) flop profile exactly as the checker does.
     let expanded_flop = expand_bucket_strategies(game, &result.flop_strategies);
@@ -1509,6 +1514,8 @@ pub fn format_flop_solve_result_json(game: &FlopGame, result: &FlopSolveResult) 
     push_combo_evs_json(&mut out, "ip_evs", &result.ip_evs);
 
     out.push_str("  \"nodes\": [\n");
+    sink(&out);
+    out.clear();
     let mut emitted = 0usize;
 
     for ns in &expanded_flop {
@@ -1530,6 +1537,8 @@ pub fn format_flop_solve_result_json(game: &FlopGame, result: &FlopSolveResult) 
             game.player_combos(ns.player),
             &result.action_evs.flop[ns.decision_id],
         );
+        sink(&out);
+        out.clear();
     }
 
     let mut decision_offset = game.num_decision_nodes();
@@ -1563,6 +1572,8 @@ pub fn format_flop_solve_result_json(game: &FlopGame, result: &FlopSolveResult) 
                 sub_game.player_combos(ns.player),
                 &result.action_evs.subtrees[sub_idx][ns.decision_id],
             );
+            sink(&out);
+            out.clear();
         }
         decision_offset += sub_game.num_decision_nodes();
         node_offset += sub_game.num_nodes();
@@ -1570,7 +1581,85 @@ pub fn format_flop_solve_result_json(game: &FlopGame, result: &FlopSolveResult) 
 
     out.push_str("  ]\n");
     out.push_str("}\n");
+    sink(&out);
+}
+
+/// Serializes a solved flop spot and its independent exploitability report
+/// into formatted JSON: one flat `nodes` array holding the flop street and
+/// every turn/river subtree, joined by the history-key scheme above. Node
+/// `decision_id` / `node_id` are made unique across the whole output by
+/// offsetting each subtree's local ids past the flop tree and all earlier
+/// subtrees (histories remain the authoritative navigation keys).
+///
+/// This variant builds the whole output as one in-memory string. Prefer
+/// [`format_flop_solve_result_json_to`] for real catalog spots: this
+/// function's output is 9–27 GB for a flop, and building it as a
+/// single `String` (with realloc doubling on top of the resident
+/// result) is what OOM-killed the 2026-12 Colab runs. The two
+/// functions' outputs are byte-identical by construction (same
+/// builders, same chunk concatenation).
+pub fn format_flop_solve_result_json(game: &FlopGame, result: &FlopSolveResult) -> String {
+    let mut out = String::with_capacity(16384);
+    emit_flop_solve_result_json(game, result, &mut |chunk| out.push_str(chunk));
     out
+}
+
+/// Streams the flop result JSON to `writer` chunk by chunk (see
+/// [`emit_flop_solve_result_json`]), returning the number of bytes
+/// written. Peak formatter memory is one node's chunk (~50 KB at
+/// catalog scale) plus the writer's buffer, independent of the total
+/// output size. Output is byte-identical to
+/// [`format_flop_solve_result_json`].
+pub fn format_flop_solve_result_json_to<W: std::io::Write>(
+    game: &FlopGame,
+    result: &FlopSolveResult,
+    writer: W,
+) -> std::io::Result<u64> {
+    use std::io::Write as _;
+    let mut writer = std::io::BufWriter::with_capacity(1 << 20, writer);
+    let mut bytes: u64 = 0;
+    let mut failure: Option<std::io::Error> = None;
+    emit_flop_solve_result_json(game, result, &mut |chunk| {
+        if failure.is_none() {
+            match writer.write_all(chunk.as_bytes()) {
+                Ok(()) => bytes += chunk.len() as u64,
+                Err(e) => failure = Some(e),
+            }
+        }
+    });
+    if let Some(e) = failure {
+        return Err(e);
+    }
+    writer.flush()?;
+    Ok(bytes)
+}
+
+/// A lower-bound estimate of the flop result JSON size in bytes,
+/// used by the guarded streaming write for its pre-write space wait
+/// (the exact length is only known once the stream finishes). Counts
+/// every printed number at a conservative 8 bytes plus per-combo row
+/// overhead; real output is larger, and the streaming guard re-checks
+/// free space as the file grows, so an underestimate only weakens the
+/// pre-write wait, never the write's safety.
+pub fn estimate_flop_result_bytes(game: &FlopGame, result: &FlopSolveResult) -> u64 {
+    let mut numbers: u64 = 0;
+    let mut combo_rows: u64 = 0;
+    for ns in &result.flop_strategies {
+        numbers += (ns.num_combos * ns.actions.len()) as u64;
+        combo_rows += ns.num_combos as u64;
+    }
+    for strategies in &result.subtree_strategies {
+        for ns in strategies {
+            numbers += (ns.num_combos * ns.actions.len()) as u64;
+            combo_rows += ns.num_combos as u64;
+        }
+    }
+    // Strategy frequencies and per-action EVs print one number per
+    // strategy entry each.
+    numbers *= 2;
+    // Combo EVs at the root: 2 players x combos.
+    numbers += (game.combos[0].len() + game.combos[1].len()) as u64;
+    numbers * 8 + combo_rows * 24 + 1_000_000
 }
 
 // ============================================================================

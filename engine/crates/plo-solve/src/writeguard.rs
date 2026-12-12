@@ -191,6 +191,98 @@ pub fn write_result_file(path: &Path, payload: &[u8]) -> io::Result<()> {
     write_file_atomic(path, payload)
 }
 
+/// Writer used by [`write_result_file_streaming`]: counts bytes and,
+/// every [`STREAM_CHECK_EVERY`] bytes written, re-checks the target
+/// filesystem's free space, pausing via the same wait as the pre-write
+/// check whenever the reserve would be breached — so a disk that fills
+/// DURING a multi-GB stream pauses the write instead of killing the
+/// finished solve with ENOSPC, exactly the protection issue #59 added
+/// for the in-memory path.
+struct SpaceGuardWriter {
+    inner: io::BufWriter<fs::File>,
+    dir: PathBuf,
+    written: u64,
+    since_check: u64,
+}
+
+const STREAM_CHECK_EVERY: u64 = 32 * 1024 * 1024;
+
+impl Write for SpaceGuardWriter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let n = self.inner.write(buf)?;
+        self.written += n as u64;
+        self.since_check += n as u64;
+        if self.since_check >= STREAM_CHECK_EVERY {
+            self.since_check = 0;
+            if let Some(free) = free_space_bytes(&self.dir) {
+                if free < RESERVE_BYTES {
+                    // Flush first so the wait is not holding buffered
+                    // bytes hostage, then block until the reserve is
+                    // available again (same give-up semantics as
+                    // wait_for_space: after the max wait the write
+                    // proceeds and surfaces any real error itself).
+                    self.inner.flush()?;
+                    wait_for_space(&self.dir, RESERVE_BYTES + STREAM_CHECK_EVERY);
+                }
+            }
+        }
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.flush()
+    }
+}
+
+/// Streaming variant of [`write_result_file`] for payloads too large
+/// to hold in memory (a catalog flop result is 9–27 GB; building it as
+/// one buffer is what OOM-killed the 2026-12 Colab finalizations).
+///
+/// Same contract as the in-memory path, adapted to a stream whose
+/// exact length is unknown until it finishes:
+/// 1. Pre-write wait until free space covers `min_expected_bytes`
+///    (a caller-supplied lower bound on the payload) plus
+///    [`RESERVE_BYTES`].
+/// 2. The payload is produced by `produce` into a guarded writer over
+///    `<path>.tmp-<pid>`; free space is re-checked as the file grows
+///    (see [`SpaceGuardWriter`]).
+/// 3. fsync, then atomic rename onto `path`. On any error the temp
+///    file is removed before the error propagates.
+///
+/// Returns the number of bytes written.
+pub fn write_result_file_streaming(
+    path: &Path,
+    min_expected_bytes: u64,
+    produce: impl FnOnce(&mut dyn Write) -> io::Result<()>,
+) -> io::Result<u64> {
+    let dir = match path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
+        _ => PathBuf::from("."),
+    };
+    wait_for_space(&dir, min_expected_bytes.saturating_add(RESERVE_BYTES));
+    let tmp = tmp_path_for(path);
+    let outcome = (|| -> io::Result<u64> {
+        let file = fs::File::create(&tmp)?;
+        let mut writer = SpaceGuardWriter {
+            inner: io::BufWriter::with_capacity(8 * 1024 * 1024, file),
+            dir: dir.clone(),
+            written: 0,
+            since_check: 0,
+        };
+        produce(&mut writer)?;
+        writer.flush()?;
+        let written = writer.written;
+        writer.inner.get_ref().sync_all()?;
+        drop(writer);
+        fs::rename(&tmp, path)?;
+        Ok(written)
+    })();
+    if outcome.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    outcome
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -247,6 +339,55 @@ mod tests {
         let payload = b"{}".repeat(1024);
         write_result_file(&target, &payload).expect("guarded write");
         assert_eq!(fs::read(&target).expect("read back"), payload);
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn streaming_write_round_trips_and_leaves_no_temp() {
+        let dir = scratch_dir("streaming");
+        if let Some(free) = free_space_bytes(&dir) {
+            if free < RESERVE_BYTES + 1024 {
+                fs::remove_dir_all(&dir).ok();
+                return;
+            }
+        }
+        let target = dir.join("result.json");
+        let chunk = b"{\"nodes\":[".to_vec();
+        let tail = b"]}".to_vec();
+        let written = write_result_file_streaming(&target, 15, |w| {
+            w.write_all(&chunk)?;
+            w.write_all(&tail)
+        })
+        .expect("streaming write");
+        assert_eq!(written, (chunk.len() + tail.len()) as u64);
+        let mut expected = chunk.clone();
+        expected.extend_from_slice(&tail);
+        assert_eq!(fs::read(&target).expect("read back"), expected);
+        assert!(!tmp_path_for(&target).exists(), "temp must be renamed away");
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn streaming_write_removes_temp_on_producer_error() {
+        let dir = scratch_dir("streaming-err");
+        // Same guard as the other result-write tests: on a host whose
+        // temp filesystem cannot hold the reserve (this VM's 512 MiB
+        // tmpfs), the pre-write wait would correctly engage for hours;
+        // skip rather than hang.
+        if let Some(free) = free_space_bytes(&dir) {
+            if free < RESERVE_BYTES + 1024 {
+                fs::remove_dir_all(&dir).ok();
+                return;
+            }
+        }
+        let target = dir.join("result.json");
+        let result = write_result_file_streaming(&target, 0, |w| {
+            w.write_all(b"partial")?;
+            Err(io::Error::new(io::ErrorKind::Other, "boom"))
+        });
+        assert!(result.is_err());
+        assert!(!target.exists(), "no result may appear on error");
+        assert!(!tmp_path_for(&target).exists(), "temp must be removed");
         fs::remove_dir_all(&dir).ok();
     }
 

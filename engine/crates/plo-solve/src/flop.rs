@@ -1170,6 +1170,7 @@ fn solve_flop_impl(
         }
     }
 
+    crate::mem::phase_rss("state_built");
     let progress = ProgressReporter::new();
     // Iterations actually executed: the full budget, unless the target
     // early stop (issue #56) breaks the loop at a checkpoint below.
@@ -1274,10 +1275,28 @@ fn solve_flop_impl(
         }
     }
 
+    crate::mem::phase_rss("iterations_done");
+
     let (flop_strategies, subtree_strategies) =
         flop_average_strategies(game, &buffers, &states);
 
+    // Finalization memory (see FINALIZATION-NOTES.md): nothing below
+    // reads the solver state again — the checker and the action-EV
+    // pass consume only the extracted average strategies. Drop the
+    // regrets/cumulative/current tables (the bulk of a catalog flop's
+    // ~15 GB residency), the subtree states, the kernels and the
+    // checkpoint driver BEFORE pricing, so the pricing passes' own
+    // table-sized allocations do not stack on top of the solver's.
+    drop(buffers);
+    drop(states);
+    drop(fold_kernels);
+    drop(kernel_cache);
+    drop(driver);
+    drop(init_reach);
+    crate::mem::phase_rss("strategies_extracted_state_dropped");
+
     let exploitability = compute_exploitability_flop(game, &flop_strategies, &subtree_strategies);
+    crate::mem::phase_rss("checker_done");
 
     let oop_evs: Vec<ComboEv> = game.combos[0]
         .iter()
@@ -1293,6 +1312,7 @@ fn solve_flop_impl(
         .collect();
 
     let action_evs = compute_action_evs_flop(game, &flop_strategies, &subtree_strategies);
+    crate::mem::phase_rss("action_evs_done");
 
     FlopSolveResult {
         flop_strategies,
