@@ -1,5 +1,8 @@
 # Flop finalization memory blow-up — diagnosis (written before the fix)
 
+Tracked as GitHub issue **#68** (filed 2026-12-11; #62 is the separate
+solve-phase f32/int16 storage shrink and is NOT implemented here).
+
 Live evidence: Colab re-test 2026-12-11 (see
 `~/workspace/colab-supervisor/REPORT.md`). Spot
 `6max-btn-vs-bb-as-kd-7c-flop` (As Kd 7c, 300 combos/side, both ranges
